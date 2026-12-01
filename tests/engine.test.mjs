@@ -214,3 +214,85 @@ test('rules: the note only says "most likely" when there was a real choice', () 
   const single = analyse({ ...structuredClone(DEFAULT_STATE), rule: 'return' }, solveStudentShot({ ...structuredClone(DEFAULT_STATE), rule: 'return' }));
   assert.match(opponentSummary(single), /two-bounce rule/);
 });
+
+// ---------------------------------------------------------------- the taught plan
+
+import { SITUATIONS, situationPatch } from '../src/engine/situations.js';
+import { SPLIT_LEAD, middleRule, middleOwner, SLOW_MPH } from '../src/engine/plan.js';
+
+const sit = (id, format = 'doubles', extra = {}) => ({ ...structuredClone(DEFAULT_STATE), format, ...situationPatch(id, format), ...extra });
+const quick = (st) => analyse(st, solveStudentShot(st, profilesFor(st)), profilesFor(st), { coach: false });
+
+test('plan: every situation sets up a playable shot in doubles and singles', () => {
+  for (const f of ['doubles', 'singles']) for (const s of SITUATIONS) {
+    const st = sit(s.id, f);
+    assert.ok(solveStudentShot(st).ok, `${f} ${s.id}`);
+  }
+});
+
+test('plan: after the return you head for the kitchen line; after the serve you stay back', () => {
+  const ret = quick(sit('return')).plan;
+  assert.equal(ret.goal, 'net');
+  assert.ok(ret.players[0].split.y > -22, 'returner moves in');
+  assert.ok(ret.players[0].home.y > -9, 'aiming for the kitchen line');
+  const srv = quick(sit('serve')).plan;
+  assert.equal(srv.goal, 'back');
+  assert.ok(srv.players.every((p) => p.split.y < -20), 'serving team stays back');
+});
+
+test('plan: the split step lands as they hit, so running stops a moment earlier', () => {
+  const an = quick(sit('return'));
+  const p = an.plan.players[0];
+  assert.ok(Math.abs(p.hopAt - (an.main.t - SPLIT_LEAD)) < 1e-9);
+  assert.ok(p.tRun <= an.main.t - SPLIT_LEAD + 1e-9);
+});
+
+test('plan: a higher, slower return gets you further in; a faster one less', () => {
+  const s = SITUATIONS.find((x) => x.id === 'return');
+  const base = sit('return');
+  const y = (st) => quick(st).plan.players[0].split.y;
+  const slower = { ...base, ...s.whatIf[1].apply(base) };
+  const faster = { ...base, ...s.whatIf[2].apply(base) };
+  assert.ok(y(slower) > y(base) + 1 && y(faster) < y(base) - 1, `${y(slower)} / ${y(base)} / ${y(faster)}`);
+});
+
+test('plan: a drop gets you further in than a drive from the baseline', () => {
+  const s = SITUATIONS.find((x) => x.id === 'drop');
+  const base = sit('drop');
+  const drive = { ...base, ...s.whatIf[0].apply(base) };
+  assert.ok(quick(base).plan.players[0].split.y > quick(drive).plan.players[0].split.y + 3);
+});
+
+test('plan: after our serve, our team must let the return bounce', () => {
+  const an = quick(sit('serve'));
+  assert.equal(an.outcome, 'rally');
+  assert.ok(an.contacts.every((c) => c.kind === 'bounce' && c.who === 0), 'only the receiver, after the bounce');
+});
+
+test('middle rule: fast balls to the crosscourt player, slow balls to the forehand', () => {
+  // You on the right, partner on the left, both right-handed: the partner's forehand faces the middle.
+  const st = sit('dink');
+  const an = quick(st);
+  const r = middleRule(st, an.plan, -4); // ball hit from their left (x = -4): crosscourt is you, on the right
+  assert.equal(r.fast.who, 0); assert.equal(r.fast.why, 'crosscourt');
+  assert.equal(r.slow.who, 1); assert.equal(r.slow.why, 'forehand');
+  assert.equal(middleOwner(r, SLOW_MPH + 10), 0);
+  assert.equal(middleOwner(r, SLOW_MPH - 10), 1);
+  // Make the partner a lefty: now neither forehand faces the middle, so slow balls follow crosscourt too.
+  const lefty = middleRule({ ...st, partnerHand: 'L' }, an.plan, -4);
+  assert.equal(lefty.slow.who, 0); assert.equal(lefty.slow.why, 'crosscourt');
+  // You a lefty on the right: your forehand faces the middle too, so both have it: crosscourt decides.
+  const both = middleRule({ ...st, studentHand: 'L' }, an.plan, 4);
+  assert.equal(both.slow.who, 1); assert.equal(both.slow.why, 'crosscourt');
+});
+
+test('ATP: a ball can go around the post, below net height', () => {
+  const s = solveShot({ x: -13.5, y: -3, z: 1.5 }, { x: -8, y: 5 }, 1.0, 600);
+  assert.ok(s.ok && Math.abs(s.xCross) > 11.25 && s.zNet < 2.5, `xCross ${s.xCross}, zNet ${s.zNet}`);
+});
+
+test('Erne: a player outside the sideline may volley next to the net', () => {
+  const an = quick(sit('erne'));
+  assert.equal(an.outcome, 'rally');
+  assert.ok(an.plan.handle > 0.6);
+});

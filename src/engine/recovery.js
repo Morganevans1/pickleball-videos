@@ -25,7 +25,7 @@ export const RECOVERY_GRID = { x0: -12, y0: -26, nx: 25, ny: 26, step: 1 };
 export const lambdaOf = (L) => L / (LEVELS - 1);
 const soft = (x) => 0.5 + (0.5 * x) / (1 + Math.abs(x));
 
-export function interceptPoints(reply, quality, stride = 1) {
+export function interceptPoints(reply, quality, stride = 1, noVolley = false) {
   const { path } = reply;
   const tc = reply.contact.t;
   const pts = [];
@@ -33,7 +33,7 @@ export function interceptPoints(reply, quality, stride = 1) {
     const y = path.y[k], z = path.z[k];
     if (y >= -0.2) continue;
     if (z < MIN_CONTACT_Z || z > MAX_CONTACT_Z) continue;
-    if (k < path.bounceIdx && -y < VOLLEY_LINE) continue; // no volleys in the kitchen
+    if (k < path.bounceIdx && (noVolley || -y < VOLLEY_LINE)) continue; // no volleys in the kitchen (or at all after our serve)
     const q = Math.max(0.02, quality.lookup(z, -y));
     const qPow = new Float32Array(LEVELS);
     for (let L = 0; L < LEVELS; L++) qPow[L] = Math.pow(q, lambdaOf(L));
@@ -64,13 +64,13 @@ export function spotValues(qx, qy, pts, profile, out) {
  * @param timeAvail seconds from the student's contact to the opponent's contact
  * @param quality   options table (quality.js)
  */
-export function analyseRecovery({ replies, profile, start, timeAvail, quality }) {
+export function analyseRecovery({ replies, profile, start, timeAvail, quality, noVolley = false }) {
   const G = RECOVERY_GRID;
   const nQ = G.nx * G.ny;
   const scores = Array.from({ length: LEVELS }, () => new Float32Array(nQ));
   const reachable = new Uint8Array(nQ);
   const tMove = Math.max(0, timeAvail - profile.followThrough);
-  const replyPts = replies.map((r) => interceptPoints(r, quality));
+  const replyPts = replies.map((r) => interceptPoints(r, quality, 1, noVolley));
   const totW = replies.reduce((a, r) => a + r.w, 0) || 1;
   const vals = new Float32Array(LEVELS);
 

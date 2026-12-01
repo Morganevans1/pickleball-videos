@@ -1,47 +1,49 @@
-# Recovery Coach (singles and doubles)
+# Recovery Coach
 
-A physics-based coaching board for pickleball. Set up a moment in a rally, pick the shot, and
-the app works out every reply the other side is likely to hit back, and where you (and your
-partner) should be to handle it.
+A physics-based coaching board for pickleball, for coaches and players. Pick a moment in a
+rally and it shows, with real ball physics, how far in you (and your partner) can get before
+the opponent hits, where to **land your split step**, and whether you are safe there.
 
-It is built for **coaches** (explain positioning in seconds, then check it stuck with a quiz)
-and for **players** (learn where to be before you need it, worked out for your level and speed).
+Doubles is won at the net, so the app always works toward the kitchen line. The one exception
+is after your own serve: the return must bounce, so the serving team stays back.
 
 ## How to use it
 
-The app has a built-in guide: a welcome on first open, a 1-minute tour of the real controls,
-and a legend of every mark on the court. Open any of them from the **?** button.
+The app has a built-in guide: a welcome on first open, a 1-minute tour of the controls, and a
+legend of every mark on the court. Open any of them from the **?** button.
 
-1. **Set up the moment.** Drag the players on the court. You are teal; in doubles your partner
-   is pale with a teal ring; opponents are coral. Drag the yellow target to aim the shot.
-2. **Pick a shot**: drive, drop, dink, lob, reset, speed-up or overhead. In the side view, drag
-   the round handle to set contact height and the yellow diamond to set net clearance.
-3. **Step through the rally**: 1 Incoming, 2 Your shot, 3 Their options, 4 Your move. Or press
-   **Play** to watch it in slow motion.
-4. **Slide the ambition** from *Get it back* to *Attack*. The recovery spot moves. The dashed
-   ceiling line marks the highest level that can be reached in time.
-5. **Read the numbers**: time to move, distance, steps, the pace needed (Walk → Not possible)
-   and the share of likely replies returned. The note underneath says the same in plain words.
-6. **Quiz with Predict mode**: the answer is hidden, the player taps where they would recover,
-   then reveals how close they were.
+1. **Pick a moment** along the top: Serve, Return, 3rd-shot drop, Dinking, Speed-up, Lob, Erne,
+   ATP or Reset. Each one sets up the players, the shot, the height and the rules.
+2. **Read the answer** under the court:
+   - a headline in coaching words, for example *Follow your return in* or *Drop and go*;
+   - what you and your partner do: how many steps, and where to land the split step;
+   - a verdict: **Set when they hit**, **On the way in** (normal after a return or a drop) or
+     **Caught short**, with the share of their likely replies you can handle;
+   - who takes the middle (doubles), and how hard you have to move (Walk → Can't).
+3. **Tap a What if** (Deeper, Higher & slower, Drive instead…) to see how one change moves you:
+   *"You get 3 ft closer to the net."* **Undo** puts it back.
+4. **Adjust** anything: drag the players or the yellow target, change the shot (four main ones,
+   the rest under *More shots*), set the height (Low / Medium / High), the levels (2.5–7.5, Pro
+   from 6.0) and each player's hand.
+5. **Play** watches it in slow motion, with the split step landing as they hit. **Quiz** hides
+   the answer: tap where you would land your split step, then reveal.
 
-### Doubles
+### On the court
 
-Switch **Singles | Doubles** next to the app name.
+- **White arrow and dots**: your run, one dot per step.
+- **Yellow ring with two feet**: the split step. Start the hop as they swing so your feet are
+  down as they hit; a player still in the air when the ball is struck loses time.
+- **Dashed line and ghost**: where you keep moving after the split step (usually the kitchen line).
+- **Middle lane** (doubles): fast balls go to the player crosscourt from the hitter; slow balls
+  (a high drop, a dink) go to the forehand. When that cannot decide, the other rule does.
 
-- A partner and a second opponent appear, each with their own rating slider.
-- **You hit / Partner hits** chooses who plays the shot, so you can ask "your partner just hit
-  that, where do *you* go?"
-- Either opponent may play the ball. Whoever has the better contact takes it.
-- **Rules:** with *Return of serve* selected, the serve and the return must both bounce (two-bounce
-  rule) and the note says so. If the players are set up like a serve and return (you deep, partner at
-  the net, both opponents back) while Rules is on *Rally*, the app offers to apply the rule.
-- The app places **both** of you: a reply counts as covered if either of you can handle it.
-- **Who covers what** tints the landing areas by who takes them: you, your partner, open (neither
-  can reach it) or **call it**: balls you are both equally well placed for. Those are the ones
-  partners collide on or both leave, so agree early who takes them and say "mine" or "yours".
-- Tap your dot or your partner's (or use the **You | Partner** switch) to see that player's numbers
-  and move.
+### Coach view
+
+The **Coach view** button adds the detail: the rally steps (1 Incoming → 4 Your move), every
+reply they are likely to hit, where replies land, the side view (contact height and net
+clearance handles), each player's own rating and movement, the rules (Rally / Serve / Return),
+the "good places to stand" map and "who covers what" for this one ball, and an ambition slider
+for those maps. A dashed diamond marks the best spot for that ball alone, ignoring court position.
 
 ## Opening it
 
@@ -53,22 +55,22 @@ Switch **Singles | Doubles** next to the app name.
 
 | Part | File | What it does |
 |---|---|---|
-| Ball flight | `src/engine/physics.js` | Gravity, drag (perforated-ball Cd 0.40), Magnus lift from topspin/backspin, spin decay, bounce with friction. Bounce tuned to the official 78" drop test (30–34"). Net 34" centre, 36" posts. |
-| Shot solver | `src/engine/solver.js` | Launch speed and angle that land on a target with a chosen net clearance. |
-| Ratings | `src/engine/ratings.js` | 2.5–7.5 (Pro from 6.0): reaction, lateral speed, aim and pace error, max drive speed, max topspin. **All values are starting estimates to tune.** |
-| Every possible shot | `src/engine/launches.js` | Flies a grid of speed × angle × spin, sweeps every direction, and blurs "clears the net and lands in" by the player's error to get each shot's success chance. |
-| Opponent | `src/engine/opponent.js` | Contact options (kitchen and two-bounce rules), the preferred contact, and the replies of a "plays the percentages" opponent. With someone at the net, they avoid balls that would sit up to be attacked. |
-| Next-shot quality | `src/engine/quality.js` | How many reliable, punishing options a player has from a given contact height and depth. |
-| Recovery (singles) | `src/engine/recovery.js` | For every spot, the chance of handling each reply. Higher ambition means arriving earlier and taking the ball where your next shot is strong. Each foot of running costs a little. |
-| Recovery (doubles) | `src/engine/team.js` | The best pair of spots: a reply is covered if either player can handle it. Found by placing one player, then the other, until both settle. Also works out who covers which replies. |
+| Ball flight | `src/engine/physics.js` | Gravity, drag, Magnus lift from topspin/backspin, spin decay, bounce with friction (tuned to the official 78" drop test). Net 34" centre, 36" posts, and no net outside the posts, so an ATP can pass at any height. |
+| Shot solver | `src/engine/solver.js` | Launch speed and angle to land on a target with a chosen net clearance. Shots: drive, drop, dink, lob, serve, return, reset, speed-up, overhead, Erne, ATP. |
+| Ratings | `src/engine/ratings.js` | 2.5–7.5: reaction, speed, aim and pace error, max drive speed, max spin. **Starting estimates to tune.** |
+| Every possible shot | `src/engine/launches.js` | Flies a grid of launches and blurs "clears the net and lands in" by the player's error to get each shot's success chance. |
+| Opponents | `src/engine/opponent.js` | Where and when they can play the ball (kitchen and two-bounce rules; only the receiver returns a serve), and their likely replies. With someone at your net they avoid balls that would sit up to be attacked. |
+| **The plan** | `src/engine/plan.js` | Each player runs toward their spot (kitchen line, or the baseline after a serve) until they must split-step so it lands as the opponent hits; then checks how cleanly the team handles the likely replies from there. Also the middle rule. |
+| Situations | `src/engine/situations.js` | The nine moments, in doubles and singles, and their what-ifs. |
+| Coach maps | `src/engine/recovery.js`, `team.js`, `quality.js` | For Coach view: the best spot(s) for this one ball at each ambition level, and who covers which replies. |
+| Words | `src/engine/narrate.js` | Everything the app says, in plain language. |
 | Guide | `src/guide.js` | Welcome cards, spotlight tour and legend. |
 
 Run the checks with `npm test`, and rebuild the single file with `npm run build`.
 
 ## Known simplifications
 
-- Spin is topspin/backspin only (no sidespin), so every shot stays in one vertical plane.
-- The incoming ball is drawn for context; it does not yet change what can be hit back.
-- Opponents "play the percentages"; they do not yet aim for gaps. An adversarial mode is planned.
-- In doubles, the model assumes partners never both go for a ball or both leave it. The
-  *call it* zones show where that risk is.
+- Spin is topspin/backspin only (no sidespin).
+- Players run in a straight line to their spot; after an Erne they may need to go around the kitchen.
+- The incoming ball is drawn for context; it does not yet limit what can be hit back.
+- Opponents "play the percentages"; they do not yet aim for gaps.

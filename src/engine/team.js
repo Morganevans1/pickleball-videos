@@ -46,7 +46,7 @@ function smoothLevel(src, out, off, nR) {
  * @param replies  reply set (opponent.js)
  * @param players  [{ profile, start: {x, y}, tMove, quality }] — student first, partner second
  */
-export function analyseTeam({ replies, players }) {
+export function analyseTeam({ replies, players, noVolley = false }) {
   const nR = replies.length;
   const totW = replies.reduce((a, r) => a + r.w, 0) || 1;
   const w = Float32Array.from(replies, (r) => r.w / totW);
@@ -55,7 +55,7 @@ export function analyseTeam({ replies, players }) {
   // Per-player value of every spot against every reply, at every level.
   // Layout: V[(L * NQ + q) * nR + r], so one spot's replies sit together.
   // Every other sample (0.06 s apart) is plenty for two players and halves the work.
-  const replyPts = players.map((pl) => replies.map((r) => interceptPoints(r, pl.quality, 2)));
+  const replyPts = players.map((pl) => replies.map((r) => interceptPoints(r, pl.quality, 2, noVolley)));
   const V = players.map((pl, p) => {
     const raw = new Float32Array(LEVELS * NQ * nR);
     for (let q = 0; q < NQ; q++) {

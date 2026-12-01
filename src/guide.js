@@ -21,15 +21,19 @@ const LEGEND = [
   { svg: sw('<path d="M6 22 Q32 2 58 18" style="fill:none;stroke:rgba(10,16,4,.55);stroke-width:6;stroke-linecap:round"/><path d="M6 22 Q32 2 58 18" style="fill:none;stroke:var(--ball);stroke-width:3.5;stroke-linecap:round"/>'), text: '<b>The shot</b> as it really flies. Dashed after the bounce.' },
   { svg: sw('<path d="M6 15 H58" style="stroke:var(--on-court);stroke-width:2;stroke-dasharray:5 5"/>'), text: '<b>Incoming ball</b>, for context.' },
   { group: 'Their options' },
-  { svg: sw('<g style="stroke:var(--opp);stroke-width:1.2;opacity:.6"><path d="M58 15 L6 4"/><path d="M58 15 L6 10"/><path d="M58 15 L6 16"/><path d="M58 15 L6 22"/><path d="M58 15 L6 27"/></g>'), text: '<b>Their likely replies</b>: one line per reply.' },
-  { svg: sw('<path d="M58 8 L6 8" style="stroke:var(--opp);stroke-width:3"/><path d="M58 22 L6 22" style="stroke:var(--opp);stroke-width:3;stroke-dasharray:7 5"/>'), text: '<b>Most likely</b> (solid) and <b>most dangerous</b> (dashed) reply.' },
-  { svg: sw('<circle cx="14" cy="15" r="3" style="fill:var(--opp);opacity:.5"/><circle cx="30" cy="15" r="5" style="fill:var(--opp);opacity:.75"/><circle cx="48" cy="15" r="7" style="fill:var(--opp)"/>'), text: '<b>Where replies land</b>. Bigger means more often.' },
+  { svg: sw('<path d="M58 15 L8 15" style="stroke:var(--opp);stroke-width:3"/><circle cx="56" cy="15" r="7" style="fill:none;stroke:var(--opp);stroke-width:2.5"/>'), text: '<b>Their likely reply</b>, and the coral ring where they hit it.' },
   { group: 'Your move' },
-  { svg: sw('<rect x="4" y="5" width="56" height="20" rx="3" style="fill:url(#lg-heat)"/><defs><linearGradient id="lg-heat"><stop offset="0" style="stop-color:var(--you);stop-opacity:0"/><stop offset="1" style="stop-color:var(--you);stop-opacity:.7"/></linearGradient></defs>'), text: '<b>Good places to stand</b>. Brighter is better.' },
-  { svg: sw('<circle cx="32" cy="15" r="11" style="fill:none;stroke:var(--you);stroke-width:1.5;stroke-dasharray:3 4"/>'), text: '<b>How far you can get</b> before they hit it.' },
-  { svg: sw('<path d="M8 15 H50" style="stroke:var(--on-court);stroke-width:3.5"/><path d="M58 15 L47 9 L47 21 Z" style="fill:var(--on-court)"/><circle cx="22" cy="15" r="3" style="fill:var(--on-court)"/><circle cx="36" cy="15" r="3" style="fill:var(--on-court)"/>'), text: '<b>Your move</b>. Each dot is a step.' },
-  { svg: sw('<circle cx="20" cy="15" r="8" style="fill:none;stroke:var(--you);stroke-width:2.5;stroke-dasharray:5 4"/><circle cx="46" cy="15" r="8" style="fill:none;stroke:var(--warn);stroke-width:2.5;stroke-dasharray:5 4"/>'), text: '<b>Recover here</b> (teal). <b>Ideal but out of reach</b> (red).' },
-  { svg: sw('<rect x="3" y="7" width="13" height="16" rx="2" style="fill:var(--you);opacity:.6"/><rect x="18" y="7" width="13" height="16" rx="2" style="fill:var(--partner);opacity:.6"/><rect x="33" y="7" width="13" height="16" rx="2" style="fill:var(--ball);opacity:.6"/><rect x="48" y="7" width="13" height="16" rx="2" style="fill:var(--opp);opacity:.6"/>'), text: '<b>Who covers what</b> (doubles): teal is yours, pale is your partner’s, coral is open (neither of you can reach it). Yellow is <b>call it</b>: you are both equally well placed, so agree who takes it and say “mine” or “yours” early.', doubles: true, wide: true },
+  { svg: sw('<circle cx="32" cy="15" r="10" style="fill:none;stroke:var(--ball);stroke-width:3"/><rect x="26" y="9.5" width="12" height="4" rx="2" style="fill:var(--ball)"/><rect x="26" y="16.5" width="12" height="4" rx="2" style="fill:var(--ball)"/>'), text: '<b>Split step</b>: where your feet should land as they hit.' },
+  { svg: sw('<path d="M8 15 H50" style="stroke:var(--on-court);stroke-width:3.5"/><circle cx="22" cy="15" r="3" style="fill:var(--on-court)"/><circle cx="36" cy="15" r="3" style="fill:var(--on-court)"/>'), text: '<b>Your run</b>. Each dot is a step.' },
+  { svg: sw('<path d="M6 15 H40" style="stroke:var(--on-court);stroke-width:2;stroke-dasharray:5 6"/><circle cx="50" cy="15" r="8" style="fill:none;stroke:var(--you);stroke-width:2.5;stroke-dasharray:5 4"/>'), text: '<b>Then</b>: keep moving to the kitchen line on the next ball.' },
+  { svg: sw('<path d="M4 15 H60" style="stroke:var(--ball);stroke-width:2;stroke-dasharray:2 7;stroke-linecap:round"/>'), text: '<b>Middle lane</b> (doubles): who takes fast and slow balls between you.', doubles: true },
+  { group: 'Coach view' },
+  { svg: sw('<g style="stroke:var(--opp);stroke-width:1.2;opacity:.6"><path d="M58 15 L6 4"/><path d="M58 15 L6 10"/><path d="M58 15 L6 16"/><path d="M58 15 L6 22"/><path d="M58 15 L6 27"/></g>'), text: '<b>Every reply</b> they are likely to hit: one line each.' },
+  { svg: sw('<path d="M58 8 L6 8" style="stroke:var(--opp);stroke-width:3"/><path d="M58 22 L6 22" style="stroke:var(--opp);stroke-width:3;stroke-dasharray:7 5"/>'), text: '<b>Most dangerous</b> reply (dashed).' },
+  { svg: sw('<circle cx="14" cy="15" r="3" style="fill:var(--opp);opacity:.5"/><circle cx="30" cy="15" r="5" style="fill:var(--opp);opacity:.75"/><circle cx="48" cy="15" r="7" style="fill:var(--opp)"/>'), text: '<b>Where replies land</b>. Bigger means more often.' },
+  { svg: sw('<rect x="4" y="5" width="56" height="20" rx="3" style="fill:url(#lg-heat)"/><defs><linearGradient id="lg-heat"><stop offset="0" style="stop-color:var(--you);stop-opacity:0"/><stop offset="1" style="stop-color:var(--you);stop-opacity:.7"/></linearGradient></defs>'), text: '<b>Good places to stand</b> for this one ball. Brighter is better.' },
+  { svg: sw('<path d="M32 6 L41 15 L32 24 L23 15 Z" style="fill:none;stroke:var(--on-court);stroke-width:2;stroke-dasharray:3 3"/>'), text: '<b>Best for this ball only</b>: a dashed diamond, ignoring court position.' },
+  { svg: sw('<rect x="3" y="7" width="13" height="16" rx="2" style="fill:var(--you);opacity:.6"/><rect x="18" y="7" width="13" height="16" rx="2" style="fill:var(--partner);opacity:.6"/><rect x="33" y="7" width="13" height="16" rx="2" style="fill:var(--ball);opacity:.6"/><rect x="48" y="7" width="13" height="16" rx="2" style="fill:var(--opp);opacity:.6"/>'), text: '<b>Who covers what</b> (doubles): teal is yours, pale is your partner’s, coral is open (neither of you can reach it). Yellow is <b>call it</b>: balls the middle rule cannot settle, so say “mine” or “yours” early.', doubles: true, wide: true },
 ];
 
 function legendHTML() {
@@ -68,8 +72,8 @@ const ART = `<svg class="welcome-art" viewBox="0 0 560 200" role="img" aria-labe
 const SLIDES = [
   {
     kicker: 'Welcome',
-    title: 'See what happens after the shot',
-    body: () => `<p class="lead">Recovery Coach runs real ball physics on a pickleball court. Set up any moment in a rally and pick a shot. It works out every reply the other side is likely to hit back, and where you${doublesNow() ? ' and your partner' : ''} should be to handle it.</p>
+    title: 'See where to go after every shot',
+    body: () => `<p class="lead">Pick a moment, like the <b>Return</b> or a <b>Third-shot drop</b>. Recovery Coach runs real ball physics to show how far in you${doublesNow() ? ' and your partner' : ''} can get before they hit, where to <b>land your split step</b>, and whether you are safe there.</p>
       ${ART}
       <div class="audience">
         <div><b>For coaches</b>Explain positioning in seconds, one step at a time, then check it stuck with Predict mode.</div>
@@ -80,10 +84,10 @@ const SLIDES = [
     kicker: 'Why it helps',
     title: 'Turn “move over there” into something you can see',
     body: () => `<ol class="why">
-      <li><span class="num">1</span><span><b>Cause and effect</b>Every shot opens some replies and closes others. You see all of them, not just the one you pictured.</span></li>
-      <li><span class="num">2</span><span><b>Real time, real steps</b>You get 0.7 seconds, not “enough time”. The app turns that into steps and a pace: walk, jog, shuffle hard or sprint.</span></li>
-      <li><span class="num">3</span><span><b>Fitted to the player</b>Ratings from 2.5 to 7.5 (Pro from 6.0) set how fast and how accurately each player moves and hits.</span></li>
-      <li><span class="num">4</span><span><b>Singles and doubles</b>In doubles it places both partners and shows who covers which balls, including the ones in the middle.</span></li>
+      <li><span class="num">1</span><span><b>Win the race to the net</b>Points are won at the kitchen line. The app shows how far each shot lets you get before they hit, so “follow your return in” becomes steps you can count.</span></li>
+      <li><span class="num">2</span><span><b>Land the split step as they hit</b>Start the hop as they swing, so your feet are down the moment the ball leaves their paddle. Still in the air means late.</span></li>
+      <li><span class="num">3</span><span><b>Cause and effect</b>Tap a what-if (deeper, higher, slower) and see how far it moves you in. A slower, higher return buys you feet.</span></li>
+      <li><span class="num">4</span><span><b>Who takes the middle</b>Fast balls: the player crosscourt from the hitter. Slow balls, like a high drop: the forehand. Set each player’s hand and the app applies it.</span></li>
     </ol>`,
   },
   {
@@ -95,6 +99,7 @@ const SLIDES = [
 ];
 
 let isDoublesFn = () => false;
+let isCoachFn = () => false;
 const doublesNow = () => isDoublesFn();
 
 let slide = 0, lastFocus = null;
@@ -145,31 +150,30 @@ function closeLegend() {
 function tourStops() {
   const d = doublesNow();
   return [
+    { sel: '#situations', title: 'Pick a moment',
+      text: 'Serve, Return, Third-shot drop, Dinking, Speed-up, Lob, Erne, ATP or Reset. Each one sets up the players, the shot and the rules for you.',
+      tip: 'Coach tip: start with the moment your student finds hardest, then use What if to show the fix.' },
     { sel: '#court-wrap', title: 'The court',
-      text: d ? 'You are teal, your partner is pale, the opponents are coral. Drag anyone to set up the moment, and drag the yellow target to aim the shot. Tap you or your partner to see that player’s numbers.'
-        : 'You are teal, your opponent is coral. Drag either one to set up the moment, and drag the yellow target to aim the shot.',
-      tip: 'Coach tip: recreate a rally your student just played, so the lesson is about their own shot.' },
-    { sel: '#format', title: 'Singles or doubles',
-      text: 'Switch formats at any time. Doubles adds a partner and a second opponent, and the app places both of you.' },
-    ...(d ? [{ sel: '#hitter', title: 'Who hits',
-      text: 'Choose whether you or your partner plays the shot. A great question is “your partner just hit that, where do YOU go?”' }] : []),
-    { sel: '#shots', title: 'Pick a shot',
-      text: 'Each shot comes with realistic speed, spin and height for the player’s level. The side view below shows the result.' },
-    { sel: '#side-wrap', title: 'Height and clearance',
-      text: 'Drag the round handle to set how high the ball is when it is hit, and the yellow diamond to set how high it clears the net.' },
-    { sel: '#steps', title: 'Step through the rally',
-      text: '1 Incoming, 2 Your shot, 3 Their options, 4 Your move. Tap a step to reveal one idea at a time, or press Play to watch it in slow motion.',
-      tip: 'Coach tip: stop on step 3 and ask “so where do you go?” before showing step 4.' },
-    { sel: '#ambition-col', title: 'How ambitious?',
-      text: 'Bottom: just get the ball back. Top: be set early and take it where you can attack. The recovery spot moves as you slide. A red dashed line marks the highest level that can be reached in time.' },
-    { sel: '#summary', title: 'How hard is the move?',
-      text: d ? 'Distance, steps and the pace needed, from Walk to Not possible, for whoever is selected. The note underneath says it in plain words, including who covers what.'
-        : 'Distance, steps and the pace needed, from Walk to Not possible, plus the share of likely replies you would return. The note underneath says it in plain words.' },
-    { sel: '#mode', title: 'Predict mode',
-      text: 'Turns it into a quiz: the answer is hidden, you tap where you would recover, then reveal how close you were.',
+      text: d ? 'You are teal, your partner is pale, the opponents are coral. The white arrow is your run, and the yellow ring with two feet is where you land your split step as they hit. Drag anyone, or the yellow target, to change the moment.'
+        : 'You are teal, your opponent is coral. The white arrow is your run, and the yellow ring with two feet is where you land your split step as they hit. Drag anyone, or the yellow target, to change the moment.' },
+    { sel: '#verdict', title: 'The answer',
+      text: 'What to do in plain words, how many steps, how hard you have to move, and whether you are set, on the way in, or caught short when they hit.' },
+    { sel: '#whatif', title: 'What if?',
+      text: 'Change one thing (deeper, higher, slower, a drive instead) and see how much closer to the net it gets you. Undo puts it back.',
+      tip: 'Coach tip: ask your student to guess the result before tapping.' },
+    { sel: '#shot-group', title: 'Shot and height',
+      text: 'Choose a different shot, and set how high it clears the net: Low, Medium or High. Higher and slower usually buys you time.' },
+    { sel: '#players-group', title: 'Levels',
+      text: 'Set your team and the other team from 2.5 to 7.5 (Pro from 6.0). Better players move faster and hit more accurately.' },
+    ...(d ? [{ sel: '#hands-group', title: 'Hands',
+      text: 'Set who is right- or left-handed. Fast balls down the middle go to the player crosscourt from the hitter; slow balls go to the forehand.' }] : []),
+    { sel: '#play', title: 'Play it',
+      text: 'Watch the rally in slow motion: the run, the split step landing as they hit, and their likely reply.' },
+    { sel: '#mode', title: 'Quiz',
+      text: 'Hides the answer. Tap where you think you should land your split step, then reveal how close you were.',
       tip: 'Coach tip: quiz first, explain second. It sticks better.' },
-    { sel: '#players-group', title: 'Player levels',
-      text: 'Set everyone’s level from 2.5 to 7.5 (Pro from 6.0). Your movement can be set apart from your skill, for quick players who are still learning shots, or the other way round.' },
+    { sel: '#coach', title: 'Coach view',
+      text: 'All the detail: every reply they could hit, the rally steps, the side view, each player’s own rating, the rules, and who covers what.' },
     { sel: '#help', title: 'Help is always here',
       text: 'Open this menu any time for the welcome, this tour, or the list of what every mark means.' },
   ];
@@ -251,6 +255,7 @@ function closeMenus() {
 export function initGuide(opts = {}) {
   tourOpts = opts;
   if (opts.isDoubles) isDoublesFn = opts.isDoubles;
+  if (opts.isCoach) isCoachFn = opts.isCoach;
 
   $('help').addEventListener('click', (e) => {
     e.stopPropagation();

@@ -37,8 +37,12 @@ const MU_COURT = 0.45;                   // ball-court sliding friction
 
 export const SIM_DT = 0.01;
 
-/** Net tape height (ft) at crossing position x. */
+/**
+ * Net tape height (ft) at crossing position x. Outside the posts there is no
+ * net at all: a ball may legally go around the post (ATP) at any height.
+ */
 export function netHeight(x) {
+  if (Math.abs(x) > COURT.postX + 0.25) return 0;
   const a = Math.min(Math.abs(x), COURT.postX) / COURT.postX;
   return COURT.netCenter + (COURT.netPost - COURT.netCenter) * a * a;
 }

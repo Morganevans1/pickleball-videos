@@ -8,6 +8,7 @@ import { contactOptions, chooseContacts, buildReplies } from './opponent.js';
 import { optionsTable } from './quality.js';
 import { analyseRecovery } from './recovery.js';
 import { analyseTeam } from './team.js';
+import { planMoves, middleRule } from './plan.js';
 
 export const DEFAULT_STATE = {
   student: { x: 2, y: -19, z: 2.0 },
@@ -19,7 +20,7 @@ export const DEFAULT_STATE = {
   studentMove: 4.0,
   linkMove: true,
   oppSkill: 4.0,
-  rule: 'rally',        // 'rally' | 'return' (the student's shot is the return of serve)
+  rule: 'rally',        // 'rally' | 'serve' (our shot is the serve) | 'return' (our shot is the return)
   incoming: 'auto',     // 'auto' | 'volley' | 'bounce'
   // Doubles
   format: 'singles',    // 'singles' | 'doubles'
@@ -28,7 +29,13 @@ export const DEFAULT_STATE = {
   opponent2: { x: 5, y: 19 },
   partnerSkill: 4.0,
   opp2Skill: 4.0,
+  studentHand: 'R',     // 'R' | 'L'
+  partnerHand: 'R',
+  incomingFrom: null,   // where the incoming ball was hit from, if not the opponent's spot
 };
+
+/** Both serve and return must bounce before they are played (two-bounce rule). */
+export const mustBounceRule = (state) => state.rule === 'serve' || state.rule === 'return';
 
 export const isDoubles = (state) => state.format === 'doubles';
 export const partnerHits = (state) => isDoubles(state) && state.hitter === 'partner';
@@ -74,6 +81,7 @@ export function looksLikeReturn(state) {
 
 /** How the incoming ball arrives: volley or after the bounce. */
 export function incomingKind(state) {
+  if (state.rule === 'serve') return null;     // the serve starts the point
   if (state.rule === 'return') return 'bounce';
   if (state.incoming !== 'auto') return state.incoming;
   const depth = -hitterOf(state).y;
@@ -85,9 +93,11 @@ export function incomingKind(state) {
  * It is context for the picture; the student's shot does not depend on it.
  */
 export function solveIncoming(state) {
-  const from = { x: state.opponent.x, y: state.opponent.y, z: 2.6 };
-  const to = hitterOf(state);
   const kind = incomingKind(state);
+  if (!kind) return null;
+  const src = state.incomingFrom || state.opponent;
+  const from = { x: src.x, y: src.y, z: 2.6 };
+  const to = hitterOf(state);
   const D = Math.hypot(to.x - from.x, to.y - from.y);
   const hx = (to.x - from.x) / D, hy = (to.y - from.y) / D;
   const trim = (path, tEnd) => {
@@ -145,10 +155,13 @@ const NET_PRESSURE_DEPTH = 11;
 
 const qualityFor = (skill) => optionsTable(makeProfile(Math.round(skill * 2) / 2));
 
-/** Slow part: opponent options, replies and recovery. */
-export function analyse(state, shotSol, profiles = profilesFor(state)) {
-  if (isDoubles(state)) return analyseDoubles(state, shotSol, profiles);
-  const opts = contactOptions(shotSol.path, state.opponent, profiles.opponent, +1, { mustBounce: state.rule === 'return' });
+/**
+ * Slow part: opponent options, replies, the taught plan and, for Coach view
+ * (`coach: true`), the full recovery maps.
+ */
+export function analyse(state, shotSol, profiles = profilesFor(state), { coach = true } = {}) {
+  if (isDoubles(state)) return analyseDoubles(state, shotSol, profiles, coach);
+  const opts = contactOptions(shotSol.path, state.opponent, profiles.opponent, +1, { mustBounce: mustBounceRule(state) });
   if (opts.out) return { outcome: 'out' };
   const contacts = chooseContacts(opts.cands);
   if (!contacts.length) return { outcome: 'winner' };
@@ -157,27 +170,32 @@ export function analyse(state, shotSol, profiles = profilesFor(state)) {
   if (!replies.length) return { outcome: 'forced-error', contacts };
   const main = contacts.reduce((a, b) => (b.w > a.w ? b : a));
   const earliest = contacts.filter((c) => c.w >= 0.3).reduce((a, b) => (b.t < a.t ? b : a), main);
-  // Next-shot quality depends on skill only; round it so the table is reused.
-  const quality = optionsTable(makeProfile(Math.round(state.studentSkill * 2) / 2));
-  const rec = analyseRecovery({
-    replies, profile: profiles.student, start: { x: state.student.x, y: state.student.y },
-    timeAvail: earliest.t, quality,
-  });
-  const mustBounce = state.rule === 'return';
+  const mustBounce = mustBounceRule(state);
   const couldVolley = opts.cands.some((c) => c.kind === 'volley');
-  return { outcome: 'rally', contacts, main, replies, density, rec, cands: opts.cands, mustBounce, couldVolley };
+  const out = { outcome: 'rally', contacts, main, replies, density, cands: opts.cands, mustBounce, couldVolley, timeAvail: earliest.t };
+  out.plan = planMoves(state, out, profiles);
+  if (coach) {
+    // Next-shot quality depends on skill only; round it so the table is reused.
+    out.rec = analyseRecovery({
+      replies, profile: profiles.student, start: { x: state.student.x, y: state.student.y },
+      timeAvail: earliest.t, quality: qualityFor(state.studentSkill), noVolley: state.rule === 'serve',
+    });
+  }
+  return out;
 }
 
 /**
  * Doubles: either opponent may play the ball (whoever has the better
  * contact), and the student's team recovers as a pair.
  */
-function analyseDoubles(state, shotSol, profiles) {
-  const mustBounce = state.rule === 'return';
+function analyseDoubles(state, shotSol, profiles, coach) {
+  const mustBounce = mustBounceRule(state);
   const receivers = [
     { id: 0, pos: state.opponent, profile: profiles.opponent },
     { id: 1, pos: state.opponent2, profile: profiles.opponent2 },
   ];
+  // Only the diagonal receiver may return a serve (opponent A in our setups).
+  if (state.rule === 'serve') receivers.length = 1;
   let out = false;
   const groups = receivers.map((r) => {
     const o = contactOptions(shotSol.path, r.pos, r.profile, +1, { mustBounce });
@@ -206,18 +224,23 @@ function analyseDoubles(state, shotSol, profiles) {
   if (!replies.length) return { outcome: 'forced-error', contacts };
   const main = contacts.reduce((a, b) => (b.w > a.w ? b : a));
   const earliest = contacts.filter((c) => c.w >= 0.3).reduce((a, b) => (b.t < a.t ? b : a), main);
-  const youHit = !partnerHits(state);
-  // The hitter needs their follow-through; the other player only needs to read the shot.
-  const lag = (hits, p) => (hits ? p.followThrough : 0.1);
-  const players = [
-    { profile: profiles.student, start: { x: state.student.x, y: state.student.y }, quality: qualityFor(state.studentSkill) },
-    { profile: profiles.partner, start: { x: state.partner.x, y: state.partner.y }, quality: qualityFor(state.partnerSkill) },
-  ];
-  players[0].tMove = Math.max(0, earliest.t - lag(youHit, profiles.student));
-  players[1].tMove = Math.max(0, earliest.t - lag(!youHit, profiles.partner));
-  const rec = analyseTeam({ replies, players });
-  rec.timeAvail = earliest.t;
   const couldVolley = groups.some((g) => g.cands.some((c) => c.kind === 'volley'));
-  return { outcome: 'rally', doubles: true, contacts, main, replies, density, rec, mustBounce, couldVolley };
+  const res = { outcome: 'rally', doubles: true, contacts, main, replies, density, mustBounce, couldVolley, timeAvail: earliest.t };
+  res.plan = planMoves(state, res, profiles);
+  res.middle = middleRule(state, res.plan, main.x);
+  if (coach) {
+    const youHit = !partnerHits(state);
+    // The hitter needs their follow-through; the other player only needs to read the shot.
+    const lag = (hits, p) => (hits ? p.followThrough : 0.1);
+    const players = [
+      { profile: profiles.student, start: { x: state.student.x, y: state.student.y }, quality: qualityFor(state.studentSkill) },
+      { profile: profiles.partner, start: { x: state.partner.x, y: state.partner.y }, quality: qualityFor(state.partnerSkill) },
+    ];
+    players[0].tMove = Math.max(0, earliest.t - lag(youHit, profiles.student));
+    players[1].tMove = Math.max(0, earliest.t - lag(!youHit, profiles.partner));
+    res.rec = analyseTeam({ replies, players, noVolley: state.rule === 'serve' });
+    res.rec.timeAvail = earliest.t;
+  }
+  return res;
 }
 

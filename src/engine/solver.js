@@ -106,31 +106,52 @@ export function toCourt(traj, contact, hx, hy, tOffset = 0) {
 }
 
 // Shot library. Spin is a fraction of the player's max topspin (positive) or
-// max backspin (negative). Clearance is the gap over the net tape in feet.
-// `target` places the default aim relative to the contact point.
+// max backspin (negative). Clearance is the gap over the net tape in feet
+// (for ATP: height above the ground as it passes the post). `heights` are the
+// Low / Medium / High presets. `main` shots get their own button; the rest sit
+// under "More shots". `target` places the default aim from the contact point.
 export const SHOTS = [
-  { id: 'drive', name: 'Drive', clearance: 1.0, spin: 0.8,
+  { id: 'drive', name: 'Drive', main: true, clearance: 1.2, heights: [0.6, 1.2, 2.5], spin: 0.8,
     blurb: 'Low and hard with topspin, aimed deep.',
     target: (c) => ({ x: c.x * 0.4, y: 17 }) },
-  { id: 'drop', name: 'Drop', clearance: 1.2, spin: 0.15,
+  { id: 'drop', name: 'Drop', main: true, clearance: 1.2, heights: [0.6, 1.2, 2.4], spin: 0.15,
     blurb: 'Soft arc that lands in the kitchen.',
     target: (c) => ({ x: c.x * 0.5, y: 3.5 }) },
-  { id: 'dink', name: 'Dink', clearance: 0.5, spin: -0.3,
+  { id: 'dink', name: 'Dink', main: true, clearance: 0.5, heights: [0.25, 0.5, 1.0], spin: -0.3,
     blurb: 'Kitchen to kitchen, low over the net.',
     target: (c) => ({ x: c.x > 0 ? -4 : 4, y: 4.5 }) },
-  { id: 'lob', name: 'Lob', clearance: 9, spin: 0.6,
+  { id: 'lob', name: 'Lob', main: true, clearance: 9, heights: [6, 9, 13], spin: 0.6,
     blurb: 'High over the opponent, landing deep.',
     target: (c) => ({ x: c.x * 0.5, y: 19 }) },
-  { id: 'reset', name: 'Reset', clearance: 0.7, spin: -0.4,
+  { id: 'serve', name: 'Serve', clearance: 2.5, heights: [1.5, 2.5, 4], spin: 0.4,
+    blurb: 'Underhand, deep into the diagonal service box.',
+    target: (c) => ({ x: c.x > 0 ? -5 : 5, y: 17 }) },
+  { id: 'return', name: 'Return', clearance: 3.5, heights: [2, 3.5, 5.5], spin: 0.4,
+    blurb: 'Deep and unhurried, to buy time to get to the net.',
+    target: (c) => ({ x: c.x > 0 ? -3 : 3, y: 19 }) },
+  { id: 'reset', name: 'Reset', clearance: 0.7, heights: [0.4, 0.7, 1.3], spin: -0.4,
     blurb: 'Takes pace off a hard ball into the kitchen.',
     target: (c) => ({ x: c.x * 0.6, y: 5 }) },
-  { id: 'speedup', name: 'Speed-up', clearance: 0.4, spin: 0.6,
+  { id: 'speedup', name: 'Speed-up', clearance: 0.4, heights: [0.2, 0.4, 0.8], spin: 0.6,
     blurb: 'Fast, flat attack from the kitchen line.',
     target: (c) => ({ x: 2.5, y: 9.5 }) },
-  { id: 'overhead', name: 'Overhead', clearance: 3, spin: 0.2,
+  { id: 'overhead', name: 'Overhead', clearance: 3, heights: [1.5, 3, 5], spin: 0.2,
     blurb: 'Put away a high ball, hit downward.',
     target: (c) => ({ x: c.x > 0 ? -5 : 5, y: 12 }) },
+  { id: 'erne', name: 'Erne', clearance: 0.2, heights: [0.1, 0.2, 0.5], spin: 0.3,
+    blurb: 'Step outside the sideline, past the kitchen, and volley it by the post.',
+    target: (c) => ({ x: c.x > 0 ? -1 : 1, y: 8.5 }) },
+  { id: 'atp', name: 'ATP', clearance: 1.6, heights: [1.0, 1.6, 2.4], spin: 0.4,
+    blurb: 'Around the post: from wide of the court, low and past the post, no net to clear.',
+    target: (c) => ({ x: c.x > 0 ? 8 : -8, y: 5 }) },
 ];
+
+/** Index (0 Low, 1 Medium, 2 High) of the preset nearest a clearance. */
+export function heightIndex(shot, clearance) {
+  let best = 0;
+  shot.heights.forEach((h, i) => { if (Math.abs(h - clearance) < Math.abs(shot.heights[best] - clearance)) best = i; });
+  return best;
+}
 
 export function shotById(id) {
   return SHOTS.find((s) => s.id === id) || SHOTS[0];

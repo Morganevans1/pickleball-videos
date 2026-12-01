@@ -11,17 +11,17 @@
 <link rel="stylesheet" href="src/styles.css">
 </head>
 <body>
-<div class="app" id="app" data-format="singles">
+<div class="app" id="app" data-format="doubles" data-view="simple">
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>
       <span class="brand-name">Recovery Coach</span>
       <div class="seg seg-format" role="group" aria-label="Singles or doubles" id="format">
-        <button data-format="singles" aria-pressed="true">Singles</button>
-        <button data-format="doubles" aria-pressed="false">Doubles</button>
+        <button data-format="doubles" aria-pressed="true">Doubles</button>
+        <button data-format="singles" aria-pressed="false">Singles</button>
       </div>
     </div>
-    <nav class="steps" id="steps" aria-label="Rally steps">
+    <nav class="steps coach-only" id="steps" aria-label="Rally steps">
       <button class="step" data-step="1"><span class="step-num">1</span><span class="step-label">Incoming</span></button>
       <button class="step" data-step="2"><span class="step-num">2</span><span class="step-label">Your shot</span></button>
       <button class="step" data-step="3"><span class="step-num">3</span><span class="step-label">Their options</span></button>
@@ -31,8 +31,9 @@
       <button class="btn btn-play" id="play" aria-label="Play the rally in slow motion"><span class="play-icon" aria-hidden="true"></span><span>Play</span></button>
       <div class="seg" role="group" aria-label="Mode" id="mode">
         <button data-mode="lesson" aria-pressed="true">Lesson</button>
-        <button data-mode="predict" aria-pressed="false">Predict</button>
+        <button data-mode="predict" aria-pressed="false">Quiz</button>
       </div>
+      <button class="btn btn-coach" id="coach" aria-pressed="false">Coach view</button>
       <div class="help-wrap">
         <button class="btn btn-help" id="help" aria-haspopup="menu" aria-expanded="false" aria-label="Help and guide">?</button>
         <div class="help-menu" id="help-menu" role="menu" hidden>
@@ -45,13 +46,6 @@
   </header>
 
   <aside class="panel" id="panel">
-    <section class="group">
-      <label class="group-title" for="example">Situation</label>
-      <select id="example" class="select">
-        <option value="">Load an example…</option>
-      </select>
-    </section>
-
     <section class="group" id="shot-group">
       <h2 class="group-title">Shot</h2>
       <div class="seg seg-wide doubles-only" role="group" aria-label="Who hits the shot" id="hitter">
@@ -59,42 +53,80 @@
         <button data-hitter="partner" aria-pressed="false">Partner hits</button>
       </div>
       <div class="shots" id="shots"></div>
+      <details class="more" id="more-shots">
+        <summary>More shots</summary>
+        <div class="shots" id="shots-more"></div>
+      </details>
       <p class="shot-blurb" id="shot-blurb"></p>
     </section>
 
+    <section class="group" id="height-group">
+      <h2 class="group-title">Height over the net</h2>
+      <div class="seg seg-wide" role="group" aria-label="Height over the net" id="height">
+        <button data-height="0" aria-pressed="false">Low</button>
+        <button data-height="1" aria-pressed="true">Medium</button>
+        <button data-height="2" aria-pressed="false">High</button>
+      </div>
+    </section>
+
     <section class="group" id="players-group">
-      <h2 class="group-title">Players</h2>
-      <div class="rating">
+      <h2 class="group-title">Levels</h2>
+      <div class="rating simple-only">
+        <div class="rating-row"><label for="r-team"><span class="dot dot-you"></span><span class="team-label">Your team</span></label><output id="o-team">4.0</output></div>
+        <input type="range" id="r-team" min="2.5" max="7.5" step="0.1" value="4.0">
+      </div>
+      <div class="rating simple-only">
+        <div class="rating-row"><label for="r-them"><span class="dot dot-opp"></span><span class="them-label">Their team</span></label><output id="o-them">4.0</output></div>
+        <input type="range" id="r-them" min="2.5" max="7.5" step="0.1" value="4.0">
+      </div>
+
+      <div class="rating coach-only">
         <div class="rating-row"><label for="r-student"><span class="dot dot-you"></span>You: skill</label><output id="o-student">4.0</output></div>
         <input type="range" id="r-student" min="2.5" max="7.5" step="0.1" value="4.0">
       </div>
-      <div class="rating">
-        <div class="rating-row">
-          <label for="r-move">You: movement</label>
-          <output id="o-move">4.0</output>
-        </div>
+      <div class="rating coach-only">
+        <div class="rating-row"><label for="r-move">You: movement</label><output id="o-move">4.0</output></div>
         <input type="range" id="r-move" min="2.5" max="7.5" step="0.1" value="4.0">
         <label class="check"><input type="checkbox" id="link-move" checked> Same as skill</label>
       </div>
-      <div class="rating doubles-only">
+      <div class="rating coach-only doubles-only">
         <div class="rating-row"><label for="r-partner"><span class="dot dot-partner"></span>Partner</label><output id="o-partner">4.0</output></div>
         <input type="range" id="r-partner" min="2.5" max="7.5" step="0.1" value="4.0">
       </div>
-      <div class="rating">
-        <div class="rating-row"><label for="r-opp"><span class="dot dot-opp"></span><span id="opp-label">Opponent</span></label><output id="o-opp">4.0</output></div>
+      <div class="rating coach-only">
+        <div class="rating-row"><label for="r-opp"><span class="dot dot-opp"></span><span id="opp-label">Opponent A</span></label><output id="o-opp">4.0</output></div>
         <input type="range" id="r-opp" min="2.5" max="7.5" step="0.1" value="4.0">
       </div>
-      <div class="rating doubles-only">
+      <div class="rating coach-only doubles-only">
         <div class="rating-row"><label for="r-opp2"><span class="dot dot-opp"></span>Opponent B</label><output id="o-opp2">4.0</output></div>
         <input type="range" id="r-opp2" min="2.5" max="7.5" step="0.1" value="4.0">
       </div>
     </section>
 
-    <section class="group">
+    <section class="group" id="hands-group">
+      <h2 class="group-title">Hands</h2>
+      <div class="hand-row">
+        <span class="hand-who"><span class="dot dot-you"></span>You</span>
+        <div class="seg" role="group" aria-label="Your hand" id="hand-you">
+          <button data-hand="R" aria-pressed="true">Right</button>
+          <button data-hand="L" aria-pressed="false">Left</button>
+        </div>
+      </div>
+      <div class="hand-row doubles-only">
+        <span class="hand-who"><span class="dot dot-partner"></span>Partner</span>
+        <div class="seg" role="group" aria-label="Partner's hand" id="hand-partner">
+          <button data-hand="R" aria-pressed="true">Right</button>
+          <button data-hand="L" aria-pressed="false">Left</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="group coach-only">
       <h2 class="group-title">Rules</h2>
       <div class="seg seg-wide" role="group" aria-label="Rally situation" id="rule">
         <button data-rule="rally" aria-pressed="true">Rally</button>
-        <button data-rule="return" aria-pressed="false">Return of serve</button>
+        <button data-rule="serve" aria-pressed="false">Serve</button>
+        <button data-rule="return" aria-pressed="false">Return</button>
       </div>
       <p class="hint" id="rule-hint"></p>
       <div class="field-label">Incoming ball</div>
@@ -105,9 +137,9 @@
       </div>
     </section>
 
-    <section class="group">
+    <section class="group coach-only">
       <h2 class="group-title">Show</h2>
-      <label class="check"><input type="checkbox" id="l-heat" checked> Good places to stand</label>
+      <label class="check"><input type="checkbox" id="l-heat" checked> Good places to stand (this ball)</label>
       <label class="check"><input type="checkbox" id="l-fan" checked> Their reply paths</label>
       <label class="check"><input type="checkbox" id="l-zones" checked> Where replies land</label>
       <label class="check doubles-only"><input type="checkbox" id="l-split" checked> Who covers what</label>
@@ -115,57 +147,80 @@
   </aside>
 
   <main class="stage" id="stage">
+    <div class="situations" id="situations" role="group" aria-label="Pick a moment"></div>
     <div class="court-wrap" id="court-wrap">
       <canvas id="court" aria-label="Top-down court. Drag the players and the yellow target to set up the rally."></canvas>
       <div class="badge" id="busy" hidden>Calculating…</div>
       <div class="banner" id="banner" hidden></div>
     </div>
-    <div class="side-wrap" id="side-wrap">
-      <canvas id="side" aria-label="Side view. Drag the teal handle to set contact height and the yellow handle to set net clearance."></canvas>
+    <div class="side-wrap coach-only" id="side-wrap">
+      <canvas id="side" aria-label="Side view. Drag the round handle to set contact height and the yellow diamond to set net clearance."></canvas>
     </div>
   </main>
 
-  <aside class="ambition" id="ambition-col">
+  <aside class="ambition coach-only" id="ambition-col">
     <div class="amb-end amb-top">Attack</div>
-    <div class="amb-track" id="amb" role="slider" tabindex="0" aria-label="Ambition: from get it back to attack" aria-valuemin="0" aria-valuemax="10" aria-valuenow="5">
-      <div class="amb-over" id="amb-over"></div>
+    <div class="amb-track" id="amb" role="slider" tabindex="0" aria-label="Ambition for this ball: from get it back to attack" aria-valuemin="0" aria-valuemax="10" aria-valuenow="5">
       <div class="amb-fill" id="amb-fill"></div>
-      <div class="amb-ceiling" id="amb-ceiling"><span>Your ceiling</span></div>
       <div class="amb-thumb" id="amb-thumb"><span id="amb-val">5</span></div>
     </div>
     <div class="amb-end amb-bottom">Get it back</div>
+    <div class="amb-note">This ball only</div>
   </aside>
 
   <footer class="summary" id="summary">
-    <div class="stats" id="stats">
-      <div class="seg seg-focus doubles-only" role="group" aria-label="Whose numbers to show" id="focus">
+    <section class="verdict" id="verdict" aria-live="polite">
+      <div class="v-badge" id="v-badge" data-v="made"><span class="v-icon" id="v-icon">✓</span><span class="v-label" id="v-label">Set when they hit</span></div>
+      <div class="v-body">
+        <h2 class="v-title" id="v-title"></h2>
+        <p class="v-line" id="v-you"></p>
+        <p class="v-line" id="v-partner"></p>
+        <p class="v-line v-why" id="v-why"></p>
+        <p class="v-line v-middle" id="v-middle"></p>
+      </div>
+      <div class="v-stats">
+        <div class="stat"><span class="stat-k">Before they hit</span><span class="stat-v" id="s-time">–</span></div>
+        <div class="stat"><span class="stat-k">Your steps</span><span class="stat-v" id="s-steps">–</span></div>
+        <div class="pace" id="pace" aria-label="How hard you move">
+          <span class="stat-k">How hard you move</span>
+          <div class="pace-bar" id="pace-bar">
+            <span data-key="walk">Walk</span><span data-key="jog">Jog</span><span data-key="shuffle">Shuffle</span><span data-key="sprint">Sprint</span><span data-key="impossible">Can't</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="whatif" id="whatif" hidden>
+      <span class="whatif-k">What if</span>
+      <div class="whatif-buttons" id="whatif-buttons"></div>
+      <div class="whatif-result" id="whatif-result" hidden>
+        <span id="whatif-text"></span>
+        <button class="btn btn-quiet btn-small" id="whatif-undo">Undo</button>
+      </div>
+    </div>
+
+    <p class="split-tip" id="split-tip"></p>
+
+    <div class="coach-only coach-extra">
+      <div class="seg seg-focus doubles-only" role="group" aria-label="Whose map to show" id="focus">
         <button data-focus="you" aria-pressed="true">You</button>
         <button data-focus="partner" aria-pressed="false">Partner</button>
       </div>
-      <div class="stat"><span class="stat-k">Time to move</span><span class="stat-v" id="s-time">–</span></div>
-      <div class="stat"><span class="stat-k">Distance</span><span class="stat-v" id="s-dist">–</span></div>
-      <div class="stat"><span class="stat-k">Steps</span><span class="stat-v" id="s-steps">–</span></div>
-      <div class="stat"><span class="stat-k" id="s-ret-k">Replies returned</span><span class="stat-v" id="s-ret">–</span></div>
-      <div class="pace" id="pace" aria-label="Pace needed">
-        <span class="stat-k">Pace needed</span>
-        <div class="pace-bar" id="pace-bar">
-          <span data-key="walk">Walk</span><span data-key="jog">Jog</span><span data-key="shuffle">Shuffle hard</span><span data-key="sprint">Sprint</span><span data-key="impossible">Not possible</span>
-        </div>
-      </div>
+      <div class="note" id="note"></div>
     </div>
-    <div class="note" id="note" aria-live="polite"></div>
-    <div class="predict suggest" id="suggest" hidden>
-      <p>This looks like a <b>return of serve</b>: you are deep, your partner is at the net and both opponents are back. Apply the two-bounce rule, so the serving team must let your return bounce?</p>
-      <div class="predict-actions">
-        <button class="btn btn-primary" id="suggest-apply">Apply the rule</button>
-        <button class="btn btn-quiet" id="suggest-dismiss">Keep as a rally</button>
-      </div>
-    </div>
+
     <div class="predict" id="predict" hidden>
       <p id="predict-text"></p>
       <div class="predict-actions">
         <button class="btn btn-primary" id="reveal" disabled>Reveal the answer</button>
         <button class="btn" id="retry" hidden>Try again</button>
+      </div>
+    </div>
+    <div class="predict suggest" id="suggest" hidden>
+      <p>This looks like a <b>return of serve</b>: you are deep, your partner is at the net and both opponents are back. Apply the two-bounce rule?</p>
+      <div class="predict-actions">
+        <button class="btn btn-primary" id="suggest-apply">Apply the rule</button>
+        <button class="btn btn-quiet" id="suggest-dismiss">Keep as a rally</button>
       </div>
     </div>
   </footer>

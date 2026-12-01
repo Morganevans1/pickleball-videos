@@ -326,6 +326,91 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .tour-tip:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .tour-hole { transition: none; } }
 
+/* ------------------------------------------------------------------ views */
+/* The simple screen is the default; Coach view adds the detail back. */
+.app[data-view="simple"] .coach-only { display: none !important; }
+.app[data-view="coach"] .simple-only { display: none !important; }
+.app[data-view="simple"] {
+  grid-template-columns: 236px minmax(0, 1fr);
+  grid-template-areas: "top top" "panel stage" "panel summary";
+}
+html.coach, html.coach body { height: auto; }
+.app[data-view="coach"] { height: auto; min-height: 100%; grid-template-rows: auto auto 1fr; }
+.app[data-view="coach"] .panel { overflow: visible; }
+.app[data-view="coach"] .ambition { align-self: stretch; }
+@media (max-width: 1320px) and (min-width: 901px) {
+  .app[data-view="coach"] .step-label { display: none; }
+  .app[data-view="coach"] .step[aria-current="step"] .step-label { display: inline; }
+}
+.app[data-view="coach"] .court-wrap { flex: none; aspect-ratio: 2 / 1; }
+.btn-coach[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* Situation cards */
+.situations { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; flex: none; }
+.situations::-webkit-scrollbar { display: none; }
+.sit {
+  flex: 0 0 auto; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--ink); cursor: pointer;
+  font: 700 15px/1 var(--font-display); letter-spacing: .04em; text-transform: uppercase;
+}
+.sit[aria-pressed="true"] { background: var(--ball); color: #1a2208; border-color: transparent; }
+
+/* More shots */
+.more summary { cursor: pointer; font-weight: 600; color: var(--muted); padding: 4px 0; list-style: none; min-height: 32px; display: flex; align-items: center; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::before { content: "+"; display: inline-block; width: 16px; font-weight: 700; }
+.more[open] summary::before { content: "–"; }
+.more .shots { margin-top: 4px; }
+
+/* Hands */
+.hand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hand-who { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.hand-row .seg button { min-height: 34px; padding: 0 12px; }
+
+/* Verdict */
+.verdict {
+  display: grid; grid-template-columns: 120px minmax(0, 1fr) minmax(240px, 300px); gap: 14px; align-items: start;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px;
+}
+.verdict.stale { opacity: .55; transition: opacity .15s; }
+.v-badge {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 10px; padding: 8px 6px; text-align: center; min-height: 84px;
+}
+.v-badge[data-v="made"] { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.v-badge[data-v="partial"] { background: color-mix(in srgb, var(--ball) 26%, transparent); color: var(--ink); }
+.v-badge[data-v="exposed"] { background: var(--warn-soft); color: var(--warn); }
+.v-badge[data-v="info"] { background: var(--chip); color: var(--ink); }
+.v-icon {
+  width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+  border: 3px solid currentColor; font: 700 22px/1 var(--font-display);
+}
+.v-label { font: 700 14px/1.1 var(--font-display); letter-spacing: .06em; text-transform: uppercase; }
+.v-body { min-width: 0; }
+.v-title { margin: 0 0 2px; font: 700 22px/1.05 var(--font-display); text-transform: uppercase; letter-spacing: .02em; text-wrap: balance; }
+.v-line { margin: 2px 0 0; font-size: 15px; line-height: 1.35; max-width: 80ch; }
+.v-line:empty { display: none; }
+.v-line b { font-weight: 600; }
+.v-why, .v-middle { color: var(--muted); font-size: 14px; }
+.v-stats { display: grid; grid-template-columns: auto auto; gap: 10px 18px; align-content: start; }
+.v-stats .pace { grid-column: 1 / -1; flex: none; }
+
+/* What if */
+.whatif { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.whatif-k { font: 700 13px/1 var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.whatif-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+.whatif-buttons button {
+  min-height: 40px; border-radius: 999px; border: 1.5px dashed var(--accent); background: transparent;
+  padding: 0 14px; font-weight: 600; cursor: pointer; color: var(--ink);
+}
+.whatif-buttons button:hover { background: var(--chip); }
+.whatif-result { display: flex; align-items: center; gap: 8px; background: var(--chip); border-radius: 999px; padding: 4px 6px 4px 14px; font-weight: 600; }
+.btn-small { min-height: 32px; padding: 0 10px; font-size: 14px; }
+.split-tip { margin: 0; font-size: 13.5px; color: var(--muted); }
+.split-tip::before { content: "Split step: "; font-weight: 700; color: var(--ink); }
+.coach-extra { display: flex; gap: 12px; align-items: flex-start; }
+.amb-note { font: 600 11px/1.2 var(--font-body); color: var(--muted); text-align: center; }
+
 /* Narrow screens: court first, controls below. */
 @media (max-width: 900px) {
   html, body { height: auto; }
@@ -362,20 +447,32 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* Narrow screens for both views (after the view rules so these win). */
+@media (max-width: 900px) {
+  .app[data-view="simple"], .app[data-view="coach"] { height: auto; }
+  .app[data-view="simple"] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "stage" "summary" "panel"; }
+  .app[data-view="coach"] { grid-template-columns: minmax(0, 1fr) 70px; grid-template-areas: "top top" "stage amb" "summary summary" "panel panel"; }
+  .app[data-view] .court-wrap { flex: none; aspect-ratio: 2 / 1; min-height: 0; }
+  .verdict { grid-template-columns: 1fr; }
+  .v-badge { flex-direction: row; min-height: 0; justify-content: flex-start; padding: 8px 10px; }
+  .v-icon { width: 30px; height: 30px; font-size: 18px; }
+}
+
 </style>
 </head>
 <body>
-<div class="app" id="app" data-format="singles">
+<div class="app" id="app" data-format="doubles" data-view="simple">
   <header class="topbar">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"></span>
       <span class="brand-name">Recovery Coach</span>
       <div class="seg seg-format" role="group" aria-label="Singles or doubles" id="format">
-        <button data-format="singles" aria-pressed="true">Singles</button>
-        <button data-format="doubles" aria-pressed="false">Doubles</button>
+        <button data-format="doubles" aria-pressed="true">Doubles</button>
+        <button data-format="singles" aria-pressed="false">Singles</button>
       </div>
     </div>
-    <nav class="steps" id="steps" aria-label="Rally steps">
+    <nav class="steps coach-only" id="steps" aria-label="Rally steps">
       <button class="step" data-step="1"><span class="step-num">1</span><span class="step-label">Incoming</span></button>
       <button class="step" data-step="2"><span class="step-num">2</span><span class="step-label">Your shot</span></button>
       <button class="step" data-step="3"><span class="step-num">3</span><span class="step-label">Their options</span></button>
@@ -385,8 +482,9 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
       <button class="btn btn-play" id="play" aria-label="Play the rally in slow motion"><span class="play-icon" aria-hidden="true"></span><span>Play</span></button>
       <div class="seg" role="group" aria-label="Mode" id="mode">
         <button data-mode="lesson" aria-pressed="true">Lesson</button>
-        <button data-mode="predict" aria-pressed="false">Predict</button>
+        <button data-mode="predict" aria-pressed="false">Quiz</button>
       </div>
+      <button class="btn btn-coach" id="coach" aria-pressed="false">Coach view</button>
       <div class="help-wrap">
         <button class="btn btn-help" id="help" aria-haspopup="menu" aria-expanded="false" aria-label="Help and guide">?</button>
         <div class="help-menu" id="help-menu" role="menu" hidden>
@@ -399,13 +497,6 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   </header>
 
   <aside class="panel" id="panel">
-    <section class="group">
-      <label class="group-title" for="example">Situation</label>
-      <select id="example" class="select">
-        <option value="">Load an example…</option>
-      </select>
-    </section>
-
     <section class="group" id="shot-group">
       <h2 class="group-title">Shot</h2>
       <div class="seg seg-wide doubles-only" role="group" aria-label="Who hits the shot" id="hitter">
@@ -413,42 +504,80 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
         <button data-hitter="partner" aria-pressed="false">Partner hits</button>
       </div>
       <div class="shots" id="shots"></div>
+      <details class="more" id="more-shots">
+        <summary>More shots</summary>
+        <div class="shots" id="shots-more"></div>
+      </details>
       <p class="shot-blurb" id="shot-blurb"></p>
     </section>
 
+    <section class="group" id="height-group">
+      <h2 class="group-title">Height over the net</h2>
+      <div class="seg seg-wide" role="group" aria-label="Height over the net" id="height">
+        <button data-height="0" aria-pressed="false">Low</button>
+        <button data-height="1" aria-pressed="true">Medium</button>
+        <button data-height="2" aria-pressed="false">High</button>
+      </div>
+    </section>
+
     <section class="group" id="players-group">
-      <h2 class="group-title">Players</h2>
-      <div class="rating">
+      <h2 class="group-title">Levels</h2>
+      <div class="rating simple-only">
+        <div class="rating-row"><label for="r-team"><span class="dot dot-you"></span><span class="team-label">Your team</span></label><output id="o-team">4.0</output></div>
+        <input type="range" id="r-team" min="2.5" max="7.5" step="0.1" value="4.0">
+      </div>
+      <div class="rating simple-only">
+        <div class="rating-row"><label for="r-them"><span class="dot dot-opp"></span><span class="them-label">Their team</span></label><output id="o-them">4.0</output></div>
+        <input type="range" id="r-them" min="2.5" max="7.5" step="0.1" value="4.0">
+      </div>
+
+      <div class="rating coach-only">
         <div class="rating-row"><label for="r-student"><span class="dot dot-you"></span>You: skill</label><output id="o-student">4.0</output></div>
         <input type="range" id="r-student" min="2.5" max="7.5" step="0.1" value="4.0">
       </div>
-      <div class="rating">
-        <div class="rating-row">
-          <label for="r-move">You: movement</label>
-          <output id="o-move">4.0</output>
-        </div>
+      <div class="rating coach-only">
+        <div class="rating-row"><label for="r-move">You: movement</label><output id="o-move">4.0</output></div>
         <input type="range" id="r-move" min="2.5" max="7.5" step="0.1" value="4.0">
         <label class="check"><input type="checkbox" id="link-move" checked> Same as skill</label>
       </div>
-      <div class="rating doubles-only">
+      <div class="rating coach-only doubles-only">
         <div class="rating-row"><label for="r-partner"><span class="dot dot-partner"></span>Partner</label><output id="o-partner">4.0</output></div>
         <input type="range" id="r-partner" min="2.5" max="7.5" step="0.1" value="4.0">
       </div>
-      <div class="rating">
-        <div class="rating-row"><label for="r-opp"><span class="dot dot-opp"></span><span id="opp-label">Opponent</span></label><output id="o-opp">4.0</output></div>
+      <div class="rating coach-only">
+        <div class="rating-row"><label for="r-opp"><span class="dot dot-opp"></span><span id="opp-label">Opponent A</span></label><output id="o-opp">4.0</output></div>
         <input type="range" id="r-opp" min="2.5" max="7.5" step="0.1" value="4.0">
       </div>
-      <div class="rating doubles-only">
+      <div class="rating coach-only doubles-only">
         <div class="rating-row"><label for="r-opp2"><span class="dot dot-opp"></span>Opponent B</label><output id="o-opp2">4.0</output></div>
         <input type="range" id="r-opp2" min="2.5" max="7.5" step="0.1" value="4.0">
       </div>
     </section>
 
-    <section class="group">
+    <section class="group" id="hands-group">
+      <h2 class="group-title">Hands</h2>
+      <div class="hand-row">
+        <span class="hand-who"><span class="dot dot-you"></span>You</span>
+        <div class="seg" role="group" aria-label="Your hand" id="hand-you">
+          <button data-hand="R" aria-pressed="true">Right</button>
+          <button data-hand="L" aria-pressed="false">Left</button>
+        </div>
+      </div>
+      <div class="hand-row doubles-only">
+        <span class="hand-who"><span class="dot dot-partner"></span>Partner</span>
+        <div class="seg" role="group" aria-label="Partner's hand" id="hand-partner">
+          <button data-hand="R" aria-pressed="true">Right</button>
+          <button data-hand="L" aria-pressed="false">Left</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="group coach-only">
       <h2 class="group-title">Rules</h2>
       <div class="seg seg-wide" role="group" aria-label="Rally situation" id="rule">
         <button data-rule="rally" aria-pressed="true">Rally</button>
-        <button data-rule="return" aria-pressed="false">Return of serve</button>
+        <button data-rule="serve" aria-pressed="false">Serve</button>
+        <button data-rule="return" aria-pressed="false">Return</button>
       </div>
       <p class="hint" id="rule-hint"></p>
       <div class="field-label">Incoming ball</div>
@@ -459,9 +588,9 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
       </div>
     </section>
 
-    <section class="group">
+    <section class="group coach-only">
       <h2 class="group-title">Show</h2>
-      <label class="check"><input type="checkbox" id="l-heat" checked> Good places to stand</label>
+      <label class="check"><input type="checkbox" id="l-heat" checked> Good places to stand (this ball)</label>
       <label class="check"><input type="checkbox" id="l-fan" checked> Their reply paths</label>
       <label class="check"><input type="checkbox" id="l-zones" checked> Where replies land</label>
       <label class="check doubles-only"><input type="checkbox" id="l-split" checked> Who covers what</label>
@@ -469,57 +598,80 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   </aside>
 
   <main class="stage" id="stage">
+    <div class="situations" id="situations" role="group" aria-label="Pick a moment"></div>
     <div class="court-wrap" id="court-wrap">
       <canvas id="court" aria-label="Top-down court. Drag the players and the yellow target to set up the rally."></canvas>
       <div class="badge" id="busy" hidden>Calculating…</div>
       <div class="banner" id="banner" hidden></div>
     </div>
-    <div class="side-wrap" id="side-wrap">
-      <canvas id="side" aria-label="Side view. Drag the teal handle to set contact height and the yellow handle to set net clearance."></canvas>
+    <div class="side-wrap coach-only" id="side-wrap">
+      <canvas id="side" aria-label="Side view. Drag the round handle to set contact height and the yellow diamond to set net clearance."></canvas>
     </div>
   </main>
 
-  <aside class="ambition" id="ambition-col">
+  <aside class="ambition coach-only" id="ambition-col">
     <div class="amb-end amb-top">Attack</div>
-    <div class="amb-track" id="amb" role="slider" tabindex="0" aria-label="Ambition: from get it back to attack" aria-valuemin="0" aria-valuemax="10" aria-valuenow="5">
-      <div class="amb-over" id="amb-over"></div>
+    <div class="amb-track" id="amb" role="slider" tabindex="0" aria-label="Ambition for this ball: from get it back to attack" aria-valuemin="0" aria-valuemax="10" aria-valuenow="5">
       <div class="amb-fill" id="amb-fill"></div>
-      <div class="amb-ceiling" id="amb-ceiling"><span>Your ceiling</span></div>
       <div class="amb-thumb" id="amb-thumb"><span id="amb-val">5</span></div>
     </div>
     <div class="amb-end amb-bottom">Get it back</div>
+    <div class="amb-note">This ball only</div>
   </aside>
 
   <footer class="summary" id="summary">
-    <div class="stats" id="stats">
-      <div class="seg seg-focus doubles-only" role="group" aria-label="Whose numbers to show" id="focus">
+    <section class="verdict" id="verdict" aria-live="polite">
+      <div class="v-badge" id="v-badge" data-v="made"><span class="v-icon" id="v-icon">✓</span><span class="v-label" id="v-label">Set when they hit</span></div>
+      <div class="v-body">
+        <h2 class="v-title" id="v-title"></h2>
+        <p class="v-line" id="v-you"></p>
+        <p class="v-line" id="v-partner"></p>
+        <p class="v-line v-why" id="v-why"></p>
+        <p class="v-line v-middle" id="v-middle"></p>
+      </div>
+      <div class="v-stats">
+        <div class="stat"><span class="stat-k">Before they hit</span><span class="stat-v" id="s-time">–</span></div>
+        <div class="stat"><span class="stat-k">Your steps</span><span class="stat-v" id="s-steps">–</span></div>
+        <div class="pace" id="pace" aria-label="How hard you move">
+          <span class="stat-k">How hard you move</span>
+          <div class="pace-bar" id="pace-bar">
+            <span data-key="walk">Walk</span><span data-key="jog">Jog</span><span data-key="shuffle">Shuffle</span><span data-key="sprint">Sprint</span><span data-key="impossible">Can't</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="whatif" id="whatif" hidden>
+      <span class="whatif-k">What if</span>
+      <div class="whatif-buttons" id="whatif-buttons"></div>
+      <div class="whatif-result" id="whatif-result" hidden>
+        <span id="whatif-text"></span>
+        <button class="btn btn-quiet btn-small" id="whatif-undo">Undo</button>
+      </div>
+    </div>
+
+    <p class="split-tip" id="split-tip"></p>
+
+    <div class="coach-only coach-extra">
+      <div class="seg seg-focus doubles-only" role="group" aria-label="Whose map to show" id="focus">
         <button data-focus="you" aria-pressed="true">You</button>
         <button data-focus="partner" aria-pressed="false">Partner</button>
       </div>
-      <div class="stat"><span class="stat-k">Time to move</span><span class="stat-v" id="s-time">–</span></div>
-      <div class="stat"><span class="stat-k">Distance</span><span class="stat-v" id="s-dist">–</span></div>
-      <div class="stat"><span class="stat-k">Steps</span><span class="stat-v" id="s-steps">–</span></div>
-      <div class="stat"><span class="stat-k" id="s-ret-k">Replies returned</span><span class="stat-v" id="s-ret">–</span></div>
-      <div class="pace" id="pace" aria-label="Pace needed">
-        <span class="stat-k">Pace needed</span>
-        <div class="pace-bar" id="pace-bar">
-          <span data-key="walk">Walk</span><span data-key="jog">Jog</span><span data-key="shuffle">Shuffle hard</span><span data-key="sprint">Sprint</span><span data-key="impossible">Not possible</span>
-        </div>
-      </div>
+      <div class="note" id="note"></div>
     </div>
-    <div class="note" id="note" aria-live="polite"></div>
-    <div class="predict suggest" id="suggest" hidden>
-      <p>This looks like a <b>return of serve</b>: you are deep, your partner is at the net and both opponents are back. Apply the two-bounce rule, so the serving team must let your return bounce?</p>
-      <div class="predict-actions">
-        <button class="btn btn-primary" id="suggest-apply">Apply the rule</button>
-        <button class="btn btn-quiet" id="suggest-dismiss">Keep as a rally</button>
-      </div>
-    </div>
+
     <div class="predict" id="predict" hidden>
       <p id="predict-text"></p>
       <div class="predict-actions">
         <button class="btn btn-primary" id="reveal" disabled>Reveal the answer</button>
         <button class="btn" id="retry" hidden>Try again</button>
+      </div>
+    </div>
+    <div class="predict suggest" id="suggest" hidden>
+      <p>This looks like a <b>return of serve</b>: you are deep, your partner is at the net and both opponents are back. Apply the two-bounce rule?</p>
+      <div class="predict-actions">
+        <button class="btn btn-primary" id="suggest-apply">Apply the rule</button>
+        <button class="btn btn-quiet" id="suggest-dismiss">Keep as a rally</button>
       </div>
     </div>
   </footer>
@@ -612,8 +764,12 @@ const MU_COURT = 0.45;                   // ball-court sliding friction
 
 const SIM_DT = 0.01;
 
-/** Net tape height (ft) at crossing position x. */
+/**
+ * Net tape height (ft) at crossing position x. Outside the posts there is no
+ * net at all: a ball may legally go around the post (ATP) at any height.
+ */
 function netHeight(x) {
+  if (Math.abs(x) > COURT.postX + 0.25) return 0;
   const a = Math.min(Math.abs(x), COURT.postX) / COURT.postX;
   return COURT.netCenter + (COURT.netPost - COURT.netCenter) * a * a;
 }
@@ -1002,31 +1158,52 @@ function toCourt(traj, contact, hx, hy, tOffset = 0) {
 }
 
 // Shot library. Spin is a fraction of the player's max topspin (positive) or
-// max backspin (negative). Clearance is the gap over the net tape in feet.
-// `target` places the default aim relative to the contact point.
+// max backspin (negative). Clearance is the gap over the net tape in feet
+// (for ATP: height above the ground as it passes the post). `heights` are the
+// Low / Medium / High presets. `main` shots get their own button; the rest sit
+// under "More shots". `target` places the default aim from the contact point.
 const SHOTS = [
-  { id: 'drive', name: 'Drive', clearance: 1.0, spin: 0.8,
+  { id: 'drive', name: 'Drive', main: true, clearance: 1.2, heights: [0.6, 1.2, 2.5], spin: 0.8,
     blurb: 'Low and hard with topspin, aimed deep.',
     target: (c) => ({ x: c.x * 0.4, y: 17 }) },
-  { id: 'drop', name: 'Drop', clearance: 1.2, spin: 0.15,
+  { id: 'drop', name: 'Drop', main: true, clearance: 1.2, heights: [0.6, 1.2, 2.4], spin: 0.15,
     blurb: 'Soft arc that lands in the kitchen.',
     target: (c) => ({ x: c.x * 0.5, y: 3.5 }) },
-  { id: 'dink', name: 'Dink', clearance: 0.5, spin: -0.3,
+  { id: 'dink', name: 'Dink', main: true, clearance: 0.5, heights: [0.25, 0.5, 1.0], spin: -0.3,
     blurb: 'Kitchen to kitchen, low over the net.',
     target: (c) => ({ x: c.x > 0 ? -4 : 4, y: 4.5 }) },
-  { id: 'lob', name: 'Lob', clearance: 9, spin: 0.6,
+  { id: 'lob', name: 'Lob', main: true, clearance: 9, heights: [6, 9, 13], spin: 0.6,
     blurb: 'High over the opponent, landing deep.',
     target: (c) => ({ x: c.x * 0.5, y: 19 }) },
-  { id: 'reset', name: 'Reset', clearance: 0.7, spin: -0.4,
+  { id: 'serve', name: 'Serve', clearance: 2.5, heights: [1.5, 2.5, 4], spin: 0.4,
+    blurb: 'Underhand, deep into the diagonal service box.',
+    target: (c) => ({ x: c.x > 0 ? -5 : 5, y: 17 }) },
+  { id: 'return', name: 'Return', clearance: 3.5, heights: [2, 3.5, 5.5], spin: 0.4,
+    blurb: 'Deep and unhurried, to buy time to get to the net.',
+    target: (c) => ({ x: c.x > 0 ? -3 : 3, y: 19 }) },
+  { id: 'reset', name: 'Reset', clearance: 0.7, heights: [0.4, 0.7, 1.3], spin: -0.4,
     blurb: 'Takes pace off a hard ball into the kitchen.',
     target: (c) => ({ x: c.x * 0.6, y: 5 }) },
-  { id: 'speedup', name: 'Speed-up', clearance: 0.4, spin: 0.6,
+  { id: 'speedup', name: 'Speed-up', clearance: 0.4, heights: [0.2, 0.4, 0.8], spin: 0.6,
     blurb: 'Fast, flat attack from the kitchen line.',
     target: (c) => ({ x: 2.5, y: 9.5 }) },
-  { id: 'overhead', name: 'Overhead', clearance: 3, spin: 0.2,
+  { id: 'overhead', name: 'Overhead', clearance: 3, heights: [1.5, 3, 5], spin: 0.2,
     blurb: 'Put away a high ball, hit downward.',
     target: (c) => ({ x: c.x > 0 ? -5 : 5, y: 12 }) },
+  { id: 'erne', name: 'Erne', clearance: 0.2, heights: [0.1, 0.2, 0.5], spin: 0.3,
+    blurb: 'Step outside the sideline, past the kitchen, and volley it by the post.',
+    target: (c) => ({ x: c.x > 0 ? -1 : 1, y: 8.5 }) },
+  { id: 'atp', name: 'ATP', clearance: 1.6, heights: [1.0, 1.6, 2.4], spin: 0.4,
+    blurb: 'Around the post: from wide of the court, low and past the post, no net to clear.',
+    target: (c) => ({ x: c.x > 0 ? 8 : -8, y: 5 }) },
 ];
+
+/** Index (0 Low, 1 Medium, 2 High) of the preset nearest a clearance. */
+function heightIndex(shot, clearance) {
+  let best = 0;
+  shot.heights.forEach((h, i) => { if (Math.abs(h - clearance) < Math.abs(shot.heights[best] - clearance)) best = i; });
+  return best;
+}
 
 function shotById(id) {
   return SHOTS.find((s) => s.id === id) || SHOTS[0];
@@ -1037,7 +1214,7 @@ function shotSpin(shot, profile) {
   return shot.spin >= 0 ? shot.spin * profile.maxTopspin : shot.spin * profile.maxBackspin;
 }
 
-return { solveShot, toCourt, SHOTS, shotById, shotSpin };
+return { solveShot, toCourt, SHOTS, heightIndex, shotById, shotSpin };
 })();
 
 // src/engine/launches.js
@@ -1504,7 +1681,7 @@ const RECOVERY_GRID = { x0: -12, y0: -26, nx: 25, ny: 26, step: 1 };
 const lambdaOf = (L) => L / (LEVELS - 1);
 const soft = (x) => 0.5 + (0.5 * x) / (1 + Math.abs(x));
 
-function interceptPoints(reply, quality, stride = 1) {
+function interceptPoints(reply, quality, stride = 1, noVolley = false) {
   const { path } = reply;
   const tc = reply.contact.t;
   const pts = [];
@@ -1512,7 +1689,7 @@ function interceptPoints(reply, quality, stride = 1) {
     const y = path.y[k], z = path.z[k];
     if (y >= -0.2) continue;
     if (z < MIN_CONTACT_Z || z > MAX_CONTACT_Z) continue;
-    if (k < path.bounceIdx && -y < VOLLEY_LINE) continue; // no volleys in the kitchen
+    if (k < path.bounceIdx && (noVolley || -y < VOLLEY_LINE)) continue; // no volleys in the kitchen (or at all after our serve)
     const q = Math.max(0.02, quality.lookup(z, -y));
     const qPow = new Float32Array(LEVELS);
     for (let L = 0; L < LEVELS; L++) qPow[L] = Math.pow(q, lambdaOf(L));
@@ -1543,13 +1720,13 @@ function spotValues(qx, qy, pts, profile, out) {
  * @param timeAvail seconds from the student's contact to the opponent's contact
  * @param quality   options table (quality.js)
  */
-function analyseRecovery({ replies, profile, start, timeAvail, quality }) {
+function analyseRecovery({ replies, profile, start, timeAvail, quality, noVolley = false }) {
   const G = RECOVERY_GRID;
   const nQ = G.nx * G.ny;
   const scores = Array.from({ length: LEVELS }, () => new Float32Array(nQ));
   const reachable = new Uint8Array(nQ);
   const tMove = Math.max(0, timeAvail - profile.followThrough);
-  const replyPts = replies.map((r) => interceptPoints(r, quality));
+  const replyPts = replies.map((r) => interceptPoints(r, quality, 1, noVolley));
   const totW = replies.reduce((a, r) => a + r.w, 0) || 1;
   const vals = new Float32Array(LEVELS);
 
@@ -1723,7 +1900,7 @@ function smoothLevel(src, out, off, nR) {
  * @param replies  reply set (opponent.js)
  * @param players  [{ profile, start: {x, y}, tMove, quality }] — student first, partner second
  */
-function analyseTeam({ replies, players }) {
+function analyseTeam({ replies, players, noVolley = false }) {
   const nR = replies.length;
   const totW = replies.reduce((a, r) => a + r.w, 0) || 1;
   const w = Float32Array.from(replies, (r) => r.w / totW);
@@ -1732,7 +1909,7 @@ function analyseTeam({ replies, players }) {
   // Per-player value of every spot against every reply, at every level.
   // Layout: V[(L * NQ + q) * nR + r], so one spot's replies sit together.
   // Every other sample (0.06 s apart) is plenty for two players and halves the work.
-  const replyPts = players.map((pl) => replies.map((r) => interceptPoints(r, pl.quality, 2)));
+  const replyPts = players.map((pl) => replies.map((r) => interceptPoints(r, pl.quality, 2, noVolley)));
   const V = players.map((pl, p) => {
     const raw = new Float32Array(LEVELS * NQ * nR);
     for (let q = 0; q < NQ; q++) {
@@ -1940,6 +2117,169 @@ function coverageZones(replies, owners) {
 return { cellOf, analyseTeam, teamHeat, teamScoreAt, teamPlan, replyOwners, coverageZones };
 })();
 
+// src/engine/plan.js
+const __m10 = (() => {
+const { COURT } = __m2;
+const { travelTime, travelDistance, paceFor } = __m3;
+const { heightComfort, MIN_CONTACT_Z, MAX_CONTACT_Z } = __m5;
+// The taught answer: where each player on the student's team goes after the
+// shot, the way the game is coached.
+//
+// Doubles is won at the net, so the goal is the kitchen line. The one
+// exception is our own serve: the return must bounce, so the serving team
+// stays back. Each player runs toward their spot until it is time to
+// split-step. The split step must LAND as the opponent hits the ball (a
+// player still in the air when the ball is struck loses time), so the hop
+// starts a moment before their contact. Wherever the player is then is their
+// split-step spot; after it they keep moving in on the next ball.
+//
+// Physics then checks whether the team can handle the opponent's likely
+// replies from those spots: that is the verdict.
+
+
+const SPLIT_LEAD = 0.3;   // s before their contact to stop and hop, landing as they hit
+const READ_TIME = 0.1;    // s for the player who did not hit to read the shot
+const LINE_DEPTH = COURT.kitchen + 1;   // body about 1 ft behind the kitchen line
+const BACK_DEPTH = COURT.halfL + 0.5;   // just behind the baseline
+const SLOW_MPH = 24;      // replies slower than this are "slow balls" for the middle rule
+const SAFE = { doubles: 0.8, singles: 0.75 }; // share of likely replies handled cleanly to count as safe
+const MADE_TOLERANCE = 3; // ft short of the spot that still counts as there (a half step)
+const PAIR_GAP = 9;              // ft between partners
+const VOLLEY_LINE = COURT.kitchen - 1.5;
+const SOFT = 0.06;
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const soft = (x) => 0.5 + (0.5 * x) / (1 + Math.abs(x));
+
+/** 'back' after our serve (the return must bounce), otherwise 'net'. */
+const goalOf = (state) => (state.rule === 'serve' ? 'back' : 'net');
+
+/**
+ * Where each player is heading: the kitchen line (or just behind the baseline
+ * after a serve), shifted toward the side the ball is being played from.
+ * Partners keep their sides, about 9 ft apart.
+ */
+function homeSpots(state, contactX, starts) {
+  const y = goalOf(state) === 'back' ? -BACK_DEPTH : -LINE_DEPTH;
+  if (starts.length === 1) return [{ x: clamp(0.4 * contactX, -4, 4), y }];
+  const centre = clamp(0.35 * contactX, -3.5, 3.5);
+  const left = { x: centre - PAIR_GAP / 2, y }, right = { x: centre + PAIR_GAP / 2, y };
+  return starts[0].x <= starts[1].x ? [left, right] : [right, left];
+}
+
+/**
+ * How cleanly a player standing at `pos` (split step landed) handles a
+ * reply: on time, and at a comfortable height rather than a half volley at
+ * the feet. 0–1.
+ */
+function handleValue(pos, profile, reply, noVolley = false) {
+  const { path } = reply;
+  const tc = reply.contact.t;
+  // The kitchen rule is about where the player stands: outside the sideline
+  // (an Erne) they may volley right by the net.
+  const outside = Math.abs(pos.x) > COURT.halfW + 0.3;
+  let best = 0;
+  for (let k = 1; k < path.n; k++) {
+    const y = path.y[k], z = path.z[k];
+    if (y >= -0.2 || z < MIN_CONTACT_Z || z > MAX_CONTACT_Z) continue;
+    if (k < path.bounceIdx && (noVolley || (-y < VOLLEY_LINE && !outside))) continue;
+    const dist = Math.hypot(path.x[k] - pos.x, y - pos.y) - profile.reach;
+    const m = path.t[k] - tc - (profile.reaction + travelTime(Math.max(0, dist), profile));
+    if (m < -0.3) continue;
+    const v = soft(m / SOFT) * (0.45 + 0.55 * heightComfort(z));
+    if (v > best) best = v;
+  }
+  return best;
+}
+
+/**
+ * The plan for every player on the student's team.
+ * @returns { goal, tc, players: [{ who, hits, start, home, split, made, ... }],
+ *            handle, verdict: 'made' | 'partial' | 'exposed', perReply }
+ */
+function planMoves(state, analysis, profiles) {
+  const doubles = state.format === 'doubles';
+  const youHit = !(doubles && state.hitter === 'partner');
+  const roster = [{ who: 0, pos: state.student, profile: profiles.student, hits: youHit }];
+  if (doubles) roster.push({ who: 1, pos: state.partner, profile: profiles.partner, hits: !youHit });
+  const { main } = analysis;
+  const tc = main.t;
+  const homes = homeSpots(state, main.x, roster.map((r) => r.pos));
+
+  const players = roster.map((r, i) => {
+    const lag = r.hits ? r.profile.followThrough : READ_TIME;
+    const tRun = Math.max(0, tc - lag - SPLIT_LEAD);
+    const start = { x: r.pos.x, y: r.pos.y };
+    let home = homes[i];
+    // Within a step and a half of the spot already: hold, do not shuffle a foot.
+    if (Math.hypot(home.x - start.x, home.y - start.y) < 1.5) home = { ...start };
+    const dist = Math.hypot(home.x - start.x, home.y - start.y);
+    const reach = travelDistance(tRun, r.profile);
+    const f = dist > 1e-6 ? Math.min(1, reach / dist) : 1;
+    const split = { x: start.x + f * (home.x - start.x), y: start.y + f * (home.y - start.y) };
+    const covered = f * dist;
+    return {
+      who: r.who, hits: r.hits, profile: r.profile, start, home, split, tRun, dist, covered,
+      short: Math.max(0, dist - covered), made: dist - covered <= MADE_TOLERANCE,
+      // Running forward takes longer strides than a sideways shuffle.
+      steps: Math.round(covered / (r.profile.stepLength + (dist > 1e-6 ? 0.8 * Math.abs(home.y - start.y) / dist : 0))),
+      pace: paceFor(dist, tRun, r.profile),
+      hopAt: tc - SPLIT_LEAD,
+    };
+  });
+
+  // How well the team handles their likely replies from the split-step spots.
+  const noVolley = state.rule === 'serve'; // after our serve, their return must bounce
+  let handled = 0, totW = 0;
+  const perReply = analysis.replies.map((rep) => {
+    const vals = players.map((p) => handleValue(p.split, p.profile, rep, noVolley));
+    handled += rep.w * Math.max(...vals);
+    totW += rep.w;
+    return vals;
+  });
+  const handle = totW ? handled / totW : 0;
+  const verdict = handle < SAFE[doubles ? 'doubles' : 'singles'] ? 'exposed' : players.every((p) => p.made) ? 'made' : 'partial';
+  return { goal: goalOf(state), tc, players, handle, verdict, perReply };
+}
+
+/**
+ * Who takes the middle (doubles):
+ *  - fast balls: the player crosscourt from the opponent who hit it;
+ *  - slow balls (high drops, dinks): the forehand, whoever is crosscourt.
+ * Falls back to the other rule when one cannot decide (ball hit from the
+ * middle, or both or neither forehand facing the middle).
+ * @returns { fast: {who, why} | null, slow: {who, why} | null, leftWho, rightWho, midX }
+ */
+function middleRule(state, plan, contactX) {
+  if (plan.players.length < 2) return null;
+  const [a, b] = plan.players;
+  const [left, right] = a.split.x <= b.split.x ? [a, b] : [b, a];
+  const hand = (who) => (who === 0 ? state.studentHand : state.partnerHand) || 'R';
+  const forehands = [];
+  if (hand(left.who) === 'R') forehands.push(left.who);   // right-hander on the left: forehand to the middle
+  if (hand(right.who) === 'L') forehands.push(right.who); // left-hander on the right: forehand to the middle
+  const forehand = forehands.length === 1 ? forehands[0] : null;
+  // Same x on both sides is straight across, so crosscourt is the other side.
+  const cross = Math.abs(contactX) >= 1.5 ? (contactX > 0 ? left.who : right.who) : null;
+  const pick = (first, second, w1, w2) => (first != null ? { who: first, why: w1 } : second != null ? { who: second, why: w2 } : null);
+  return {
+    fast: pick(cross, forehand, 'crosscourt', 'forehand'),
+    slow: pick(forehand, cross, 'forehand', 'crosscourt'),
+    leftWho: left.who, rightWho: right.who,
+    midX: (left.split.x + right.split.x) / 2,
+  };
+}
+
+/** Owner of a middle ball under the rule (0 you, 1 partner, or null). */
+function middleOwner(rule, mph) {
+  if (!rule) return null;
+  const r = mph >= SLOW_MPH ? rule.fast : rule.slow;
+  return r ? r.who : null;
+}
+
+return { SPLIT_LEAD, READ_TIME, LINE_DEPTH, BACK_DEPTH, SLOW_MPH, SAFE, MADE_TOLERANCE, goalOf, homeSpots, handleValue, planMoves, middleRule, middleOwner };
+})();
+
 // src/engine/scenario.js
 const __m1 = (() => {
 const { COURT, heightAt } = __m2;
@@ -1949,6 +2289,7 @@ const { contactOptions, chooseContacts, buildReplies } = __m5;
 const { optionsTable } = __m7;
 const { analyseRecovery } = __m8;
 const { analyseTeam } = __m9;
+const { planMoves, middleRule } = __m10;
 // Runs a whole coaching scenario: incoming ball → student's shot →
 // opponent's options → recovery.
 
@@ -1963,7 +2304,7 @@ const DEFAULT_STATE = {
   studentMove: 4.0,
   linkMove: true,
   oppSkill: 4.0,
-  rule: 'rally',        // 'rally' | 'return' (the student's shot is the return of serve)
+  rule: 'rally',        // 'rally' | 'serve' (our shot is the serve) | 'return' (our shot is the return)
   incoming: 'auto',     // 'auto' | 'volley' | 'bounce'
   // Doubles
   format: 'singles',    // 'singles' | 'doubles'
@@ -1972,7 +2313,13 @@ const DEFAULT_STATE = {
   opponent2: { x: 5, y: 19 },
   partnerSkill: 4.0,
   opp2Skill: 4.0,
+  studentHand: 'R',     // 'R' | 'L'
+  partnerHand: 'R',
+  incomingFrom: null,   // where the incoming ball was hit from, if not the opponent's spot
 };
+
+/** Both serve and return must bounce before they are played (two-bounce rule). */
+const mustBounceRule = (state) => state.rule === 'serve' || state.rule === 'return';
 
 const isDoubles = (state) => state.format === 'doubles';
 const partnerHits = (state) => isDoubles(state) && state.hitter === 'partner';
@@ -2018,6 +2365,7 @@ function looksLikeReturn(state) {
 
 /** How the incoming ball arrives: volley or after the bounce. */
 function incomingKind(state) {
+  if (state.rule === 'serve') return null;     // the serve starts the point
   if (state.rule === 'return') return 'bounce';
   if (state.incoming !== 'auto') return state.incoming;
   const depth = -hitterOf(state).y;
@@ -2029,9 +2377,11 @@ function incomingKind(state) {
  * It is context for the picture; the student's shot does not depend on it.
  */
 function solveIncoming(state) {
-  const from = { x: state.opponent.x, y: state.opponent.y, z: 2.6 };
-  const to = hitterOf(state);
   const kind = incomingKind(state);
+  if (!kind) return null;
+  const src = state.incomingFrom || state.opponent;
+  const from = { x: src.x, y: src.y, z: 2.6 };
+  const to = hitterOf(state);
   const D = Math.hypot(to.x - from.x, to.y - from.y);
   const hx = (to.x - from.x) / D, hy = (to.y - from.y) / D;
   const trim = (path, tEnd) => {
@@ -2089,10 +2439,13 @@ const NET_PRESSURE_DEPTH = 11;
 
 const qualityFor = (skill) => optionsTable(makeProfile(Math.round(skill * 2) / 2));
 
-/** Slow part: opponent options, replies and recovery. */
-function analyse(state, shotSol, profiles = profilesFor(state)) {
-  if (isDoubles(state)) return analyseDoubles(state, shotSol, profiles);
-  const opts = contactOptions(shotSol.path, state.opponent, profiles.opponent, +1, { mustBounce: state.rule === 'return' });
+/**
+ * Slow part: opponent options, replies, the taught plan and, for Coach view
+ * (`coach: true`), the full recovery maps.
+ */
+function analyse(state, shotSol, profiles = profilesFor(state), { coach = true } = {}) {
+  if (isDoubles(state)) return analyseDoubles(state, shotSol, profiles, coach);
+  const opts = contactOptions(shotSol.path, state.opponent, profiles.opponent, +1, { mustBounce: mustBounceRule(state) });
   if (opts.out) return { outcome: 'out' };
   const contacts = chooseContacts(opts.cands);
   if (!contacts.length) return { outcome: 'winner' };
@@ -2101,27 +2454,32 @@ function analyse(state, shotSol, profiles = profilesFor(state)) {
   if (!replies.length) return { outcome: 'forced-error', contacts };
   const main = contacts.reduce((a, b) => (b.w > a.w ? b : a));
   const earliest = contacts.filter((c) => c.w >= 0.3).reduce((a, b) => (b.t < a.t ? b : a), main);
-  // Next-shot quality depends on skill only; round it so the table is reused.
-  const quality = optionsTable(makeProfile(Math.round(state.studentSkill * 2) / 2));
-  const rec = analyseRecovery({
-    replies, profile: profiles.student, start: { x: state.student.x, y: state.student.y },
-    timeAvail: earliest.t, quality,
-  });
-  const mustBounce = state.rule === 'return';
+  const mustBounce = mustBounceRule(state);
   const couldVolley = opts.cands.some((c) => c.kind === 'volley');
-  return { outcome: 'rally', contacts, main, replies, density, rec, cands: opts.cands, mustBounce, couldVolley };
+  const out = { outcome: 'rally', contacts, main, replies, density, cands: opts.cands, mustBounce, couldVolley, timeAvail: earliest.t };
+  out.plan = planMoves(state, out, profiles);
+  if (coach) {
+    // Next-shot quality depends on skill only; round it so the table is reused.
+    out.rec = analyseRecovery({
+      replies, profile: profiles.student, start: { x: state.student.x, y: state.student.y },
+      timeAvail: earliest.t, quality: qualityFor(state.studentSkill), noVolley: state.rule === 'serve',
+    });
+  }
+  return out;
 }
 
 /**
  * Doubles: either opponent may play the ball (whoever has the better
  * contact), and the student's team recovers as a pair.
  */
-function analyseDoubles(state, shotSol, profiles) {
-  const mustBounce = state.rule === 'return';
+function analyseDoubles(state, shotSol, profiles, coach) {
+  const mustBounce = mustBounceRule(state);
   const receivers = [
     { id: 0, pos: state.opponent, profile: profiles.opponent },
     { id: 1, pos: state.opponent2, profile: profiles.opponent2 },
   ];
+  // Only the diagonal receiver may return a serve (opponent A in our setups).
+  if (state.rule === 'serve') receivers.length = 1;
   let out = false;
   const groups = receivers.map((r) => {
     const o = contactOptions(shotSol.path, r.pos, r.profile, +1, { mustBounce });
@@ -2150,27 +2508,32 @@ function analyseDoubles(state, shotSol, profiles) {
   if (!replies.length) return { outcome: 'forced-error', contacts };
   const main = contacts.reduce((a, b) => (b.w > a.w ? b : a));
   const earliest = contacts.filter((c) => c.w >= 0.3).reduce((a, b) => (b.t < a.t ? b : a), main);
-  const youHit = !partnerHits(state);
-  // The hitter needs their follow-through; the other player only needs to read the shot.
-  const lag = (hits, p) => (hits ? p.followThrough : 0.1);
-  const players = [
-    { profile: profiles.student, start: { x: state.student.x, y: state.student.y }, quality: qualityFor(state.studentSkill) },
-    { profile: profiles.partner, start: { x: state.partner.x, y: state.partner.y }, quality: qualityFor(state.partnerSkill) },
-  ];
-  players[0].tMove = Math.max(0, earliest.t - lag(youHit, profiles.student));
-  players[1].tMove = Math.max(0, earliest.t - lag(!youHit, profiles.partner));
-  const rec = analyseTeam({ replies, players });
-  rec.timeAvail = earliest.t;
   const couldVolley = groups.some((g) => g.cands.some((c) => c.kind === 'volley'));
-  return { outcome: 'rally', doubles: true, contacts, main, replies, density, rec, mustBounce, couldVolley };
+  const res = { outcome: 'rally', doubles: true, contacts, main, replies, density, mustBounce, couldVolley, timeAvail: earliest.t };
+  res.plan = planMoves(state, res, profiles);
+  res.middle = middleRule(state, res.plan, main.x);
+  if (coach) {
+    const youHit = !partnerHits(state);
+    // The hitter needs their follow-through; the other player only needs to read the shot.
+    const lag = (hits, p) => (hits ? p.followThrough : 0.1);
+    const players = [
+      { profile: profiles.student, start: { x: state.student.x, y: state.student.y }, quality: qualityFor(state.studentSkill) },
+      { profile: profiles.partner, start: { x: state.partner.x, y: state.partner.y }, quality: qualityFor(state.partnerSkill) },
+    ];
+    players[0].tMove = Math.max(0, earliest.t - lag(youHit, profiles.student));
+    players[1].tMove = Math.max(0, earliest.t - lag(!youHit, profiles.partner));
+    res.rec = analyseTeam({ replies, players, noVolley: state.rule === 'serve' });
+    res.rec.timeAvail = earliest.t;
+  }
+  return res;
 }
 
 
-return { DEFAULT_STATE, isDoubles, partnerHits, hitterOf, profilesFor, withDoublesPositions, looksLikeReturn, incomingKind, solveIncoming, solveStudentShot, analyse };
+return { DEFAULT_STATE, mustBounceRule, isDoubles, partnerHits, hitterOf, profilesFor, withDoublesPositions, looksLikeReturn, incomingKind, solveIncoming, solveStudentShot, analyse };
 })();
 
 // src/engine/narrate.js
-const __m10 = (() => {
+const __m11 = (() => {
 const { COURT } = __m2;
 // Plain-language coach's note for the current scenario.
 
@@ -2272,11 +2635,251 @@ function doublesMoveSummary(tp, shares) {
   return t;
 }
 
-return { describeDirection, zoneName, shotSummary, opponentSummary, moveSummary, doublesOpponentSummary, doublesMoveSummary };
+// ---------------------------------------------------------------- simple view
+
+const ROUND = (v) => Math.max(1, Math.round(v));
+
+/** Short headline for the moment, in the words coaches use. */
+function planTitle(state, plan) {
+  if (plan.goal === 'back') return 'Stay back after the serve';
+  const h = state.format === 'doubles' && state.hitter === 'partner' ? state.partner : state.student;
+  const shot = state.shotId;
+  const depth = Math.abs(h.y);
+  if (Math.abs(h.x) > COURT.halfW + 0.2) {
+    if (shot === 'atp') return 'ATP, then get back into the court';
+    if (shot === 'erne') return 'Erne, then get back behind the line';
+    return 'Get back into the court';
+  }
+  if (shot === 'return') return 'Follow your return in';
+  if (depth >= 17) {
+    return { drop: 'Drop and go', reset: 'Reset and go', drive: 'Drive, then come in behind it', lob: 'Lob, then come in behind it' }[shot] || 'Hit, then move in';
+  }
+  if (depth >= 10) return shot === 'reset' ? 'Reset, then move in' : 'Keep moving in';
+  return {
+    dink: 'Hold the line and move with the ball', speedup: 'Hold the line: the counter comes fast',
+    lob: 'Lob, then hold the line', overhead: 'Put it away and hold the line',
+  }[shot] || 'Hold the line';
+}
+
+function sideWord(dx, you) {
+  return dx < 0 ? (you ? 'to your left' : 'to the left') : (you ? 'to your right' : 'to the right');
+}
+
+/** What one player does, e.g. "Run 4 steps and land your split step…". */
+function playerLine(p, plan, you) {
+  const your = you ? 'your' : 'their';
+  const S = (a, b) => (you ? a : b);           // verb forms: you run / your partner runs
+  const land = `${S('land', 'lands')} ${your} split step`;
+  const dx = p.home.x - p.start.x;
+  const atDepth = Math.abs(p.start.y - p.home.y) <= 1.5;
+  if (plan.goal === 'back') {
+    return Math.abs(dx) < 1.5
+      ? `${S('Stay', 'Stays')} just behind the baseline and ${land} as they hit.`
+      : `${S('Shift', 'Shifts')} ${ROUND(Math.abs(dx))} ft ${sideWord(dx, you)} along the baseline and ${land} as they hit.`;
+  }
+  if (p.made) {
+    if (p.dist < 1.5) return `${S('Hold', 'Holds')} ${your} spot on the line and ${land} as they hit.`;
+    if (atDepth) return `${S('Shift', 'Shifts')} ${ROUND(Math.abs(dx))} ft ${sideWord(dx, you)} with the ball and ${land} as they hit.`;
+    return `${S('Get', 'Gets')} all the way to the kitchen line (${p.steps} steps) and ${land} there as they hit.`;
+  }
+  const wide = Math.abs(p.start.x) > COURT.halfW + 0.2;
+  if (p.covered < 1) {
+    return `No time to move: ${land} where ${you ? 'you are' : 'they are'} as they hit, then ${wide ? 'get back into the court' : 'keep moving in'}.`;
+  }
+  if (atDepth) {
+    return `${S('Shift', 'Shifts')} ${ROUND(p.covered)} ft ${sideWord(dx, you)} and ${land} as they hit; finish the move on the next ball.`;
+  }
+  const behind = Math.abs(p.split.y) - COURT.kitchen;
+  const where = behind <= 1.5 ? 'just behind the kitchen line' : `about ${ROUND(behind)} ft behind the kitchen line`;
+  return `${S('Run', 'Runs')} ${p.steps} step${p.steps === 1 ? '' : 's'} and ${land} ${where} as they hit, then ${S('keep', 'keeps')} moving in.`;
+}
+
+const VERDICT = {
+  made: { icon: '✓', label: 'Set when they hit' },
+  partial: { icon: '→', label: 'On the way in' },
+  exposed: { icon: '!', label: 'Caught short' },
+};
+
+/** One-sentence explanation of the verdict. */
+function verdictLine(state, plan, shot) {
+  const doubles = state.format === 'doubles';
+  const pct = Math.round(plan.handle * 100);
+  if (plan.verdict === 'made') {
+    return plan.goal === 'back'
+      ? 'Set and balanced for the return, which has to bounce before you play it.'
+      : `${doubles ? 'You are both' : 'You are'} set when they hit, ready for ${pct}% of their likely replies.`;
+  }
+  if (plan.verdict === 'partial') {
+    const wide = plan.players.some((p) => Math.abs(p.start.x) > COURT.halfW + 0.2 && !p.made);
+    if (wide) return doubles ? 'You cannot get back in before they hit, so your partner covers the middle. Get back in on the next ball.' : 'You cannot get back in before they hit. Get back in on the next ball.';
+    return 'Not all the way in before they hit, which is normal. Land the split step, play their ball, then keep moving in.';
+  }
+  let tip = 'Try one of the what-ifs below.';
+  if (shot && shot.ok && plan.goal === 'net' && plan.players.some((p) => !p.made) && shot.mph >= 30) tip = 'A slower, higher shot buys more time to get in.';
+  else if (state.shotId === 'lob') tip = 'A higher, deeper lob buys more time.';
+  return `From there you handle only ${pct}% of their likely replies. ${tip}`;
+}
+
+/** The middle rule in words (doubles). */
+function middleLine(rule) {
+  if (!rule) return '';
+  const who = (r) => (!r ? 'whoever calls it first' : r.who === 0 ? 'you' : 'your partner');
+  const why = (r) => (!r ? '' : r.why === 'crosscourt' ? ' (crosscourt from the hitter)' : ' (forehand in the middle)');
+  if (rule.fast && rule.slow && rule.fast.who === rule.slow.who) {
+    if (rule.fast.why === rule.slow.why) return `Middle balls are ${who(rule.fast) === 'you' ? 'yours' : "your partner's"}${why(rule.fast)}.`;
+    return `Middle balls are ${who(rule.fast) === 'you' ? 'yours' : "your partner's"}: fast ones${why(rule.fast)} and slow ones${why(rule.slow)}.`;
+  }
+  return `Middle balls: fast ones are for ${who(rule.fast)}${why(rule.fast)}; slow ones, like a high drop, for ${who(rule.slow)}${why(rule.slow)}.`;
+}
+
+const SPLIT_TIP = 'Land the split step as they hit: start the hop as they swing, so your feet are down and ready the moment you see where the ball is going.';
+
+return { describeDirection, zoneName, shotSummary, opponentSummary, moveSummary, doublesOpponentSummary, doublesMoveSummary, planTitle, playerLine, VERDICT, verdictLine, middleLine, SPLIT_TIP };
+})();
+
+// src/engine/situations.js
+const __m12 = (() => {
+
+// The situation cards: each sets up a real moment from a game, with the
+// right positions, shot, height and rules, for doubles and for singles.
+// "What if" buttons change one thing so the player can see the effect.
+
+const NET = { opponent: { x: -4, y: 7.8 }, opponent2: { x: 4, y: 7.8 } };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const side = (x) => (x >= 0 ? 1 : -1);
+
+/** Patch helpers used by the what-if buttons. */
+const deeper = (by, max = 21.3) => (s) => ({ target: { ...s.target, y: clamp(s.target.y + by, 1, max) } });
+const higher = (by, min = 0.15) => (s) => ({ clearance: Math.max(min, s.clearance + by) });
+const aim = (x, y) => () => ({ target: { x, y } });
+
+const SITUATIONS = [
+  {
+    id: 'serve', name: 'Serve',
+    common: { rule: 'serve', incoming: 'auto', shotId: 'serve', clearance: 2.5, hitter: 'you', incomingFrom: null },
+    doubles: { student: { x: 4, y: -22.5, z: 1.6 }, partner: { x: -4, y: -22, z: 2 }, opponent: { x: -5, y: 22.5 }, opponent2: { x: 4, y: 7.8 }, target: { x: -5, y: 17 } },
+    singles: { student: { x: 3, y: -22.5, z: 1.6 }, opponent: { x: -3, y: 22.5 }, target: { x: -4, y: 17 } },
+    whatIf: [
+      { label: 'Deeper serve', apply: deeper(3, 21) },
+      { label: 'Higher serve', apply: higher(1.5) },
+      { label: 'Short serve', apply: deeper(-6, 21) },
+    ],
+  },
+  {
+    id: 'return', name: 'Return',
+    common: { rule: 'return', incoming: 'auto', shotId: 'return', clearance: 3.5, hitter: 'you', incomingFrom: null },
+    doubles: { student: { x: 5, y: -22.5, z: 2.4 }, partner: { x: -4, y: -8, z: 2 }, opponent: { x: -5, y: 22.5 }, opponent2: { x: 5, y: 22.5 }, target: { x: -3, y: 18.5 } },
+    singles: { student: { x: 4, y: -22.5, z: 2.4 }, opponent: { x: -4, y: 22.5 }, target: { x: -2, y: 18.5 } },
+    whatIf: [
+      { label: 'Deeper', apply: deeper(2) },
+      { label: 'Higher & slower', apply: higher(2) },
+      { label: 'Lower & faster', apply: higher(-2, 0.8) },
+    ],
+  },
+  {
+    id: 'drop', name: '3rd-shot drop',
+    common: { rule: 'rally', incoming: 'bounce', shotId: 'drop', clearance: 1.2, hitter: 'you' },
+    doubles: { student: { x: 4, y: -21.5, z: 1.6 }, partner: { x: -4, y: -21.5, z: 2 }, ...NET, incomingFrom: { x: -4, y: 21.5 }, target: { x: -2, y: 3.5 } },
+    singles: { student: { x: 3, y: -21.5, z: 1.6 }, opponent: { x: -3, y: 7.8 }, incomingFrom: { x: -3, y: 21.5 }, target: { x: -1, y: 3.5 } },
+    whatIf: [
+      { label: 'Drive instead', apply: () => ({ shotId: 'drive', clearance: 1.0, target: { x: 0, y: 11 } }) },
+      { label: 'Higher drop', apply: higher(0.8) },
+      { label: 'Deeper drop', apply: deeper(2.5, 9) },
+    ],
+  },
+  {
+    id: 'dink', name: 'Dinking',
+    common: { rule: 'rally', incoming: 'bounce', shotId: 'dink', clearance: 0.5, hitter: 'you', incomingFrom: null },
+    doubles: { student: { x: 4, y: -7.8, z: 1.0 }, partner: { x: -4, y: -7.8, z: 1.0 }, ...NET, target: { x: -4.5, y: 4.5 } },
+    singles: { student: { x: 3, y: -7.8, z: 1.0 }, opponent: { x: -3, y: 7.8 }, target: { x: -4, y: 4.5 } },
+    whatIf: [
+      { label: 'Crosscourt', apply: (s) => ({ target: { x: -side(hit(s).x) * 5, y: 4.5 } }) },
+      { label: 'Down the line', apply: (s) => ({ target: { x: side(hit(s).x) * 6, y: 4.5 } }) },
+      { label: 'Middle', apply: aim(0, 4.5) },
+    ],
+  },
+  {
+    id: 'speedup', name: 'Speed-up',
+    common: { rule: 'rally', incoming: 'volley', shotId: 'speedup', clearance: 0.4, hitter: 'you', incomingFrom: null },
+    // Aimed at the right hip of the player across: it would land deep if missed.
+    doubles: { student: { x: 3, y: -7.8, z: 2.8 }, partner: { x: -4, y: -7.8, z: 2.0 }, ...NET, target: { x: 4.8, y: 15 } },
+    singles: { student: { x: 2, y: -7.8, z: 2.8 }, opponent: { x: -2, y: 7.8 }, target: { x: -1.2, y: 15 } },
+    whatIf: [
+      { label: 'Down the line', apply: (s) => ({ target: { x: side(hit(s).x) * 8.5, y: 16 } }) },
+      { label: 'Middle', apply: aim(0, 15) },
+      { label: 'Higher', apply: higher(0.8) },
+    ],
+  },
+  {
+    id: 'lob', name: 'Lob',
+    common: { rule: 'rally', incoming: 'bounce', shotId: 'lob', clearance: 9, hitter: 'you', incomingFrom: null },
+    doubles: { student: { x: 3, y: -7.8, z: 2.2 }, partner: { x: -4, y: -7.8, z: 2.0 }, ...NET, target: { x: -4, y: 19 } },
+    singles: { student: { x: 2, y: -7.8, z: 2.2 }, opponent: { x: -2, y: 7.8 }, target: { x: -3, y: 19 } },
+    whatIf: [
+      { label: 'Higher', apply: higher(3) },
+      { label: 'Deeper', apply: deeper(2, 21.5) },
+      { label: 'Short lob', apply: deeper(-5, 21.5) },
+    ],
+  },
+  {
+    id: 'erne', name: 'Erne',
+    common: { rule: 'rally', incoming: 'volley', shotId: 'erne', clearance: 0.2, hitter: 'you', incomingFrom: null },
+    doubles: { student: { x: -10.8, y: -1.5, z: 3.3 }, partner: { x: 4, y: -7.8, z: 2.0 }, ...NET, target: { x: 1, y: 8.5 } },
+    singles: { student: { x: -10.8, y: -1.5, z: 3.3 }, opponent: { x: -3, y: 7.8 }, target: { x: 3, y: 8 } },
+    whatIf: [
+      { label: 'At their feet', apply: aim(-3, 8.5) },
+      { label: 'Sharp angle', apply: aim(9, 4.5) },
+      { label: 'Deep middle', apply: aim(0, 15) },
+    ],
+  },
+  {
+    id: 'atp', name: 'ATP',
+    common: { rule: 'rally', incoming: 'bounce', shotId: 'atp', clearance: 1.6, hitter: 'you', incomingFrom: null },
+    // Opponent A (at x = 4) hit the sharp angle that pulled the student wide.
+    doubles: { student: { x: -13.5, y: -3, z: 1.5 }, partner: { x: 2, y: -7.8, z: 2.0 }, opponent: { x: 4, y: 7.8 }, opponent2: { x: -4, y: 7.8 }, target: { x: -8, y: 5 } },
+    singles: { student: { x: -13.5, y: -3, z: 1.5 }, opponent: { x: 3, y: 7.8 }, target: { x: -8, y: 5 } },
+    whatIf: [
+      { label: 'Softer', apply: higher(0.6) },
+      { label: 'Lower', apply: higher(-0.6, 0.5) },
+      { label: 'Deeper', apply: aim(-8.5, 8) },
+    ],
+  },
+  {
+    id: 'reset', name: 'Reset',
+    common: { rule: 'rally', incoming: 'bounce', shotId: 'reset', clearance: 0.6, hitter: 'you', incomingFrom: null },
+    doubles: { student: { x: 3, y: -14, z: 1.2 }, partner: { x: -4, y: -13, z: 1.5 }, ...NET, target: { x: -1, y: 4 } },
+    singles: { student: { x: 2, y: -14, z: 1.2 }, opponent: { x: -2, y: 7.8 }, target: { x: -1, y: 4 } },
+    whatIf: [
+      { label: 'Softer', apply: (s) => ({ target: { ...s.target, y: Math.max(2, s.target.y - 1.2) }, clearance: s.clearance + 0.3 }) },
+      { label: 'Too deep', apply: deeper(4, 12) },
+      { label: 'Too high', apply: higher(1.2) },
+    ],
+  },
+];
+
+const hit = (s) => (s.format === 'doubles' && s.hitter === 'partner' ? s.partner : s.student);
+
+const situationById = (id) => SITUATIONS.find((s) => s.id === id) || null;
+
+/** State patch that sets up a situation for the current format. */
+function situationPatch(id, format) {
+  const s = situationById(id);
+  if (!s) return {};
+  const pos = format === 'doubles' ? s.doubles : s.singles;
+  const patch = structuredClone({ ...s.common, ...pos, situation: id });
+  // Singles setups do not place the second pair; keep a sensible doubles layout around.
+  if (format !== 'doubles') {
+    patch.partner = patch.partner || { x: -patch.student.x, y: patch.student.y, z: 2 };
+    patch.opponent2 = patch.opponent2 || { x: -patch.opponent.x, y: patch.opponent.y };
+  }
+  return patch;
+}
+
+return { SITUATIONS, situationById, situationPatch };
 })();
 
 // src/render.js
-const __m11 = (() => {
+const __m13 = (() => {
 const { COURT, netHeight } = __m2;
 // Canvas drawing for the top-down court and the side view.
 // The court is drawn sideways: the student plays from the left, the net runs
@@ -2295,7 +2898,8 @@ function readTheme() {
 }
 
 function courtView(w, h) {
-  const scale = Math.min(w / 56, h / 28.5);
+  // 56 ft long; 31 ft wide so a player outside the sideline (Erne, ATP) stays in view.
+  const scale = Math.min(w / 56, h / 31);
   const ox = w / 2, oy = h / 2;
   return {
     w, h, scale, ox, oy,
@@ -2317,16 +2921,45 @@ function rgba(hex, a) {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
 
-function label(ctx, th, text, x, y, { color = th.onCourt, size = 13, align = 'center', bg = null, weight = 700 } = {}) {
+// Labels drawn this frame, so later labels can step out of their way.
+let placed = [];
+function resetLabels() { placed = []; }
+const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+function labelBox(ctx, th, text, x, y, size, weight, align) {
+  ctx.font = `${weight} ${size}px ${th.display}`;
+  const w = ctx.measureText(text.toUpperCase()).width + 10;
+  const x0 = align === 'center' ? x - w / 2 : align === 'left' ? x - 5 : x - w + 5;
+  return { x: x0, y: y - size * 0.72, w, h: size * 1.44 };
+}
+
+/** Reserve a label's space without drawing it (player names are drawn last). */
+function reserveLabel(ctx, th, text, x, y, size = 12, weight = 700, align = 'center') {
+  placed.push(labelBox(ctx, th, text, x, y, size, weight, align));
+}
+
+function label(ctx, th, text, x, y, { color = th.onCourt, size = 13, align = 'center', bg = null, weight = 700, avoid = true } = {}) {
+  let box = labelBox(ctx, th, text, x, y, size, weight, align);
+  // Keep it on the canvas.
+  const H = ctx.canvas.clientHeight || 1e9;
+  if (box.y < 2) { y += 2 - box.y; box = labelBox(ctx, th, text, x, y, size, weight, align); }
+  else if (box.y + box.h > H - 2) { y -= box.y + box.h - (H - 2); box = labelBox(ctx, th, text, x, y, size, weight, align); }
+  if (avoid) {
+    // Nudge down, up, further down… until it is clear of earlier labels.
+    for (let k = 1; k <= 6 && placed.some((b) => overlaps(box, b)); k++) {
+      const dy = Math.ceil(k / 2) * (box.h + 3) * (k % 2 ? 1 : -1);
+      box = labelBox(ctx, th, text, x, y + dy, size, weight, align);
+    }
+    y = box.y + size * 0.72;
+  }
+  placed.push(box);
   ctx.font = `${weight} ${size}px ${th.display}`;
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
   const t = text.toUpperCase();
   if (bg) {
-    const w = ctx.measureText(t).width + 10;
-    const x0 = align === 'center' ? x - w / 2 : align === 'left' ? x - 5 : x - w + 5;
     ctx.fillStyle = bg;
-    roundRect(ctx, x0, y - size * 0.72, w, size * 1.44, 4);
+    roundRect(ctx, box.x, box.y, box.w, box.h, 4);
     ctx.fill();
   }
   ctx.fillStyle = color;
@@ -2515,7 +3148,7 @@ function playerDot(ctx, v, th, x, y, color, text, { ghost = false, r = 0.95, rin
     if (ring) { ctx.strokeStyle = ring; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(X, Y, R - 2.5, 0, Math.PI * 2); ctx.stroke(); }
   }
   ctx.restore();
-  if (text) label(ctx, th, text, X, Y + R + 11, { size: 12, color: th.onCourt, bg: 'rgba(8,20,28,.55)' });
+  if (text) label(ctx, th, text, X, Y + R + 11, { size: 12, color: th.onCourt, bg: 'rgba(8,20,28,.55)', avoid: false });
 }
 
 function crosshair(ctx, v, th, x, y) {
@@ -2538,45 +3171,130 @@ function ball(ctx, v, th, p) {
   ctx.beginPath(); ctx.arc(X, Y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 }
 
+// Split-step marker: a yellow ring with two feet, where the player should be
+// (feet down) at the moment the opponent hits.
+function splitMarker(ctx, v, th, X, Y, strong) {
+  const R = Math.max(10, v.scale * 1.05) + (strong ? 3 : 1);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(20,26,4,.8)'; ctx.lineWidth = strong ? 6 : 5;
+  ctx.beginPath(); ctx.arc(X, Y, R, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = th.ball; ctx.lineWidth = strong ? 3.5 : 2.5;
+  ctx.beginPath(); ctx.arc(X, Y, R, 0, Math.PI * 2); ctx.stroke();
+  // two feet, shoulder-width apart, facing the net (+y is to the right on screen)
+  ctx.fillStyle = th.ball;
+  const fw = R * 0.62, fh = R * 0.26, gap = R * 0.34;
+  for (const dy of [-gap, gap]) { roundRect(ctx, X - fw / 2, Y + dy - fh / 2, fw, fh, fh / 2); ctx.fill(); }
+  ctx.restore();
+  return R;
+}
+
+// The taught plan: run, land the split step as they hit, then the spot.
+function drawPlan(ctx, v, th, plan, s) {
+  const small = v.scale < 9;
+  plan.players.forEach((p) => {
+    const strong = p.who === (s.focus || 0);
+    const color = p.who === 0 ? th.you : th.partner;
+    const X0 = v.sx(p.start.y), Y0 = v.sy(p.start.x);
+    const X1 = v.sx(p.split.y), Y1 = v.sy(p.split.x);
+    const XH = v.sx(p.home.y), YH = v.sy(p.home.x);
+    // After the split step: keep going to the spot.
+    if (!p.made && p.short > 0.5) {
+      ctx.save();
+      ctx.strokeStyle = rgba(th.onCourt, 0.75); ctx.lineWidth = 2; ctx.setLineDash([5, 6]); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(X1, Y1); ctx.lineTo(XH, YH); ctx.stroke();
+      ctx.restore();
+      playerDot(ctx, v, th, p.home.x, p.home.y, color, null, { ghost: true, r: 0.8 });
+      if (!small && strong) {
+        const text = plan.goal === 'back' ? 'Then: your spot' : 'Then: kitchen line';
+        label(ctx, th, text, XH, YH + (p.home.x < p.start.x ? -1 : 1) * (v.scale + 14), { size: 12, bg: 'rgba(8,20,28,.75)' });
+      }
+    }
+    // The run to the split step.
+    if (p.covered > 0.8) {
+      ctx.strokeStyle = 'rgba(8,20,28,.6)'; ctx.lineWidth = strong ? 7 : 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(X0, Y0); ctx.lineTo(X1, Y1); ctx.stroke();
+      ctx.strokeStyle = th.onCourt; ctx.lineWidth = strong ? 3.5 : 2.5;
+      ctx.beginPath(); ctx.moveTo(X0, Y0); ctx.lineTo(X1, Y1); ctx.stroke();
+      ctx.fillStyle = th.onCourt;
+      const n = p.steps;
+      for (let k = 1; k < n; k++) {
+        const f = k / n;
+        ctx.beginPath(); ctx.arc(X0 + (X1 - X0) * f, Y0 + (Y1 - Y0) * f, strong ? 3.2 : 2.6, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    const R = splitMarker(ctx, v, th, X1, Y1, strong);
+    if (!small && strong) {
+      // Player names sit below their dots, so the split label goes above.
+      label(ctx, th, 'Split step', X1, Y1 - R - 12, { size: 12, color: th.ball, bg: 'rgba(8,20,28,.8)' });
+    }
+  });
+}
+
+// Doubles: the middle lane between the partners, with who takes which balls.
+function drawMiddle(ctx, v, th, rule, plan) {
+  if (!rule || plan.players.length < 2) return;
+  const Y = v.sy(rule.midX);
+  const y0 = plan.goal === 'back' ? -COURT.halfL + 2 : -COURT.kitchen - 1;
+  const y1 = plan.goal === 'back' ? -COURT.kitchen - 2 : -COURT.halfL + 1;
+  ctx.save();
+  ctx.strokeStyle = rgba(th.ball, 0.8); ctx.lineWidth = 2; ctx.setLineDash([2, 7]); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(v.sx(y0), Y); ctx.lineTo(v.sx(y1), Y); ctx.stroke();
+  ctx.restore();
+  if (v.scale < 9) return;
+  const who = (r) => (!r ? 'call it' : r.who === 0 ? 'you' : 'partner');
+  const text = rule.fast && rule.slow && rule.fast.who === rule.slow.who
+    ? `Middle: ${who(rule.fast)}`
+    : `Middle · fast: ${who(rule.fast)} · slow: ${who(rule.slow)}`;
+  // Label the far end of the lane, away from where the action is.
+  const ly = plan.goal === 'back' ? -COURT.kitchen - 7 : -COURT.halfL + 4;
+  label(ctx, th, text, v.sx(ly), Y, { size: 12, color: th.ball, bg: 'rgba(8,20,28,.85)' });
+}
+
 /**
  * Draw the court scene. `s` is assembled by main.js:
- * { state, step, layers, incoming, shot, analysis, plan, showAnswer, level,
- *   guess, featured: {likely, danger}, anim, view, doubles, hitter }
+ * { state, step, layers, incoming, shot, analysis, view (coach maps), coach,
+ *   showAnswer, guess, featured: {likely, danger}, anim, doubles, focus, middle }
  */
 function drawCourt(ctx, v, th, s) {
-  const { state, step, layers, shot, analysis: an } = s;
+  const { state, step, layers, shot, analysis: an, coach } = s;
+  resetLabels();
+  {
+    const a = s.anim;
+    const names = [[a ? a.you : state.student, 'You']];
+    if (s.doubles) names.push([a ? a.partner : state.partner, 'Partner'], [a ? a.opp : state.opponent, 'Opp A'], [a ? a.opp2 : state.opponent2, 'Opp B']);
+    else names.push([a ? a.opp : state.opponent, 'Opp']);
+    const R = Math.max(9, v.scale * 0.95);
+    for (const [p, t] of names) {
+      reserveLabel(ctx, th, t, v.sx(p.y), v.sy(p.x) + R + 11);
+      placed.push({ x: v.sx(p.y) - R, y: v.sy(p.x) - R, w: 2 * R, h: 2 * R }); // the dot itself
+    }
+  }
   drawSurface(ctx, v, th);
   const rally = an && an.outcome === 'rally';
-  const view = rally ? s.view : null;
-  const answer = step >= 4 && s.showAnswer && view;
-  const zonesOn = answer && view.zones && layers.split;
-  // The two answer layers would muddy each other, so "who covers what" wins.
-  if (answer && layers.heat && !zonesOn) drawHeat(ctx, v, th, view.grid, view.heat);
-  if (zonesOn) drawZones(ctx, v, th, view.zones, [state.student, state.partner, ...view.plans.map((p) => p.target)]);
-  else if (step >= 3 && rally && layers.zones) drawDensity(ctx, v, th, an.density, answer && layers.heat ? 0.45 : 1);
+  const plan = rally ? an.plan : null;
+  const view = rally && coach ? s.view : null;
+  const answer = step >= 4 && s.showAnswer;
+  const zonesOn = answer && view && view.zones && layers.split;
+  // The two coach layers would muddy each other, so "who covers what" wins.
+  if (answer && view && layers.heat && !zonesOn) drawHeat(ctx, v, th, view.grid, view.heat);
+  if (zonesOn) drawZones(ctx, v, th, view.zones, [state.student, state.partner, ...(plan ? plan.players.map((p) => p.split) : [])]);
+  else if (coach && step >= 3 && rally && layers.zones) drawDensity(ctx, v, th, an.density, answer && layers.heat ? 0.45 : 1);
   drawLines(ctx, v, th);
 
-  // Side labels
   label(ctx, th, 'Your side', v.sx(-COURT.halfL) + 8, v.sy(-COURT.halfW) - 12, { align: 'left', size: 12, color: rgba(th.onCourt, 0.7) });
   label(ctx, th, 'Opponent', v.sx(COURT.halfL) - 8, v.sy(-COURT.halfW) - 12, { align: 'right', size: 12, color: rgba(th.onCourt, 0.7) });
 
-  // Reachable area in the time available
-  if (answer && view.reach && view.reach.r > 0) {
-    ctx.save();
-    ctx.strokeStyle = rgba(view.focus === 1 ? th.partner : th.you, 0.85); ctx.lineWidth = 1.5; ctx.setLineDash([3, 5]);
-    ctx.beginPath(); ctx.arc(v.sx(view.reach.y), v.sy(view.reach.x), view.reach.r * v.scale, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-  }
+  if (answer && plan && s.middle) drawMiddle(ctx, v, th, s.middle, plan);
 
   // Incoming ball
   if (s.incoming && !s.hideIncoming) {
     const p = s.incoming.path;
     ctx.save();
-    ctx.strokeStyle = rgba(th.onCourt, step === 1 ? 0.9 : 0.4); ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
+    ctx.strokeStyle = rgba(th.onCourt, step === 1 ? 0.9 : 0.35); ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
     pathLine(ctx, v, p, 0, p.n - 1); ctx.stroke();
     ctx.restore();
     if (p.bounceIdx >= 0 && p.bounceIdx < p.n) {
-      ctx.strokeStyle = rgba(th.onCourt, 0.6); ctx.lineWidth = 1.5;
+      ctx.strokeStyle = rgba(th.onCourt, 0.5); ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(v.sx(p.y[p.bounceIdx]), v.sy(p.x[p.bounceIdx]), 5, 0, Math.PI * 2); ctx.stroke();
     }
   }
@@ -2603,7 +3321,7 @@ function drawCourt(ctx, v, th, s) {
 
   // Their options
   if (step >= 3 && rally) {
-    if (layers.fan) {
+    if (coach && layers.fan) {
       ctx.lineWidth = 1.2;
       ctx.strokeStyle = rgba(th.opp, 0.2);
       for (const r of an.replies) {
@@ -2611,7 +3329,9 @@ function drawCourt(ctx, v, th, s) {
         pathLine(ctx, v, r.path, 0, end); ctx.stroke();
       }
     }
-    const feat = [[s.featured.likely, 'Most likely', []], [s.featured.danger, 'Most dangerous', [7, 5]]];
+    const feat = coach
+      ? [[s.featured.likely, 'Most likely', []], [s.featured.danger, 'Most dangerous', [7, 5]]]
+      : [[s.featured.likely, 'Their likely reply', []]];
     for (const [idx, text, dash] of feat) {
       if (idx == null || idx < 0) continue;
       const r = an.replies[idx];
@@ -2629,10 +3349,11 @@ function drawCourt(ctx, v, th, s) {
       if (r.path.bounceIdx >= 0) {
         const X = v.sx(r.path.landY), Y = v.sy(r.path.landX);
         ctx.fillStyle = th.opp; ctx.beginPath(); ctx.arc(X, Y, 5, 0, Math.PI * 2); ctx.fill();
-        if (v.scale >= 9 && !(answer && s.doubles)) label(ctx, th, `${text} · ${Math.round(r.mph)} mph`, X, Y + (r.path.landX > s.state.student.x ? 16 : -16), { size: 12, bg: 'rgba(8,20,28,.7)', color: th.onCourt });
+        if (v.scale >= 9 && !(answer && s.doubles && coach)) label(ctx, th, `${text} · ${Math.round(r.mph)} mph`, X, Y + (r.path.landX > 0 ? 16 : -16), { size: 12, bg: 'rgba(8,20,28,.7)', color: th.onCourt });
       }
     }
     for (const c of an.contacts) {
+      if (!coach && c !== an.main) continue;
       const X = v.sx(c.y), Y = v.sy(c.x);
       ctx.strokeStyle = th.opp; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(X, Y, 7 + 6 * c.w, 0, Math.PI * 2); ctx.stroke();
@@ -2647,48 +3368,25 @@ function drawCourt(ctx, v, th, s) {
           ctx.beginPath(); ctx.moveTo(v.sx(rp.y), v.sy(rp.x)); ctx.lineTo(v.sx(by), v.sy(bx)); ctx.stroke(); ctx.restore();
           playerDot(ctx, v, th, bx, by, th.opp, null, { ghost: true, r: 0.8 });
         }
-        const txt = `${c.kind === 'volley' ? 'Volley' : 'After bounce'} · ${c.t.toFixed(2)} s`;
+        const txt = `They hit · ${c.t.toFixed(1)} s`;
         label(ctx, th, txt, X, Y + (c.x < 0 ? -22 : 22), { size: 12, bg: 'rgba(8,20,28,.7)' });
       }
     }
   }
 
-  // Your move (one plan in singles, two in doubles)
-  if (answer) {
-    const doubles = view.plans.length > 1;
-    view.plans.forEach((pl, i) => {
-      const color = i === 0 ? th.you : th.partner;
-      const X0 = v.sx(pl.start.y), Y0 = v.sy(pl.start.x), X1 = v.sx(pl.target.y), Y1 = v.sy(pl.target.x);
-      const strong = i === view.focus;
-      if (pl.dist > 0.6) {
-        ctx.strokeStyle = 'rgba(8,20,28,.6)'; ctx.lineWidth = strong ? 7 : 5; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(X0, Y0); ctx.lineTo(X1, Y1); ctx.stroke();
-        ctx.strokeStyle = th.onCourt; ctx.lineWidth = strong ? 3.5 : 2.5;
-        ctx.beginPath(); ctx.moveTo(X0, Y0); ctx.lineTo(X1, Y1); ctx.stroke();
-        ctx.fillStyle = th.onCourt; arrowHead(ctx, X0, Y0, X1, Y1, strong ? 14 : 11);
-        const n = pl.pace.steps;
-        for (let k = 1; k < n; k++) {
-          const f = k / n;
-          ctx.beginPath(); ctx.arc(X0 + (X1 - X0) * f, Y0 + (Y1 - Y0) * f, strong ? 3.2 : 2.6, 0, Math.PI * 2); ctx.fill();
-        }
-      }
-      const away = (a, b) => (a <= b ? -1 : 1);
-      const hereText = doubles ? (i === 0 ? 'You here' : 'Partner here') : 'Recover here';
-      if (pl.reachableIdeal && pl.dist < 1.5) return; // holding still: the player dot says it all
-      const small = v.scale < 9; // phone-sized court: rings only, no labels
-      if (!pl.reachableIdeal) {
-        playerDot(ctx, v, th, pl.ideal.x, pl.ideal.y, th.warn, null, { ghost: true });
-        if (strong && !small) label(ctx, th, 'Ideal: out of reach', v.sx(pl.ideal.y), v.sy(pl.ideal.x) + away(pl.ideal.x, pl.target.x) * (v.scale + 16), { size: 12, bg: 'rgba(8,20,28,.75)' });
-        playerDot(ctx, v, th, pl.target.x, pl.target.y, color, null, { ghost: true });
-        if (!small) label(ctx, th, doubles ? hereText : 'Best you can reach', X1, Y1 - away(pl.ideal.x, pl.target.x) * (v.scale + 16), { size: 12, bg: 'rgba(8,20,28,.75)' });
-      } else {
-        playerDot(ctx, v, th, pl.target.x, pl.target.y, color, null, { ghost: true });
-        if (!small) label(ctx, th, hereText, X1, Y1 + away(pl.target.x, pl.start.x) * (v.scale + 16), { size: 12, bg: 'rgba(8,20,28,.75)' });
-      }
-    });
+  // Coach view: the best spot for this one ball, ignoring court position.
+  if (answer && view && view.best && v.scale >= 9) {
+    const b = view.best, X = v.sx(b.y), Y = v.sy(b.x);
+    ctx.save();
+    ctx.strokeStyle = th.onCourt; ctx.lineWidth = 2; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(X, Y - 8); ctx.lineTo(X + 8, Y); ctx.lineTo(X, Y + 8); ctx.lineTo(X - 8, Y); ctx.closePath(); ctx.stroke();
+    ctx.restore();
+    label(ctx, th, 'Best for this ball only', X, Y + (b.x < 0 ? -18 : 18), { size: 11, bg: 'rgba(8,20,28,.75)', color: rgba(th.onCourt, 0.9) });
   }
 
-  // Predict guess
+  if (answer && plan) drawPlan(ctx, v, th, plan, s);
+
+  // Quiz guess
   if (s.guess) {
     const X = v.sx(s.guess.y), Y = v.sy(s.guess.x), R = 9;
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5;
@@ -2700,9 +3398,9 @@ function drawCourt(ctx, v, th, s) {
   const anim = s.anim;
   const youPos = anim ? anim.you : state.student;
   const oppPos = anim ? anim.opp : state.opponent;
+  const partnerPos = anim ? anim.partner : state.partner;
   if (s.doubles) {
     const opp2Pos = anim ? anim.opp2 : state.opponent2;
-    const partnerPos = anim ? anim.partner : state.partner;
     playerDot(ctx, v, th, oppPos.x, oppPos.y, th.opp, 'Opp A');
     playerDot(ctx, v, th, opp2Pos.x, opp2Pos.y, th.opp, 'Opp B');
     playerDot(ctx, v, th, partnerPos.x, partnerPos.y, th.partner, 'Partner', { ring: th.you });
@@ -2712,10 +3410,19 @@ function drawCourt(ctx, v, th, s) {
   playerDot(ctx, v, th, youPos.x, youPos.y, th.you, 'You');
   if (anim && anim.ring != null) {
     const rp = anim.ringAt || youPos;
-    ctx.strokeStyle = th.ball; ctx.lineWidth = 4;
+    ctx.strokeStyle = th.onCourt; ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(v.sx(rp.y), v.sy(rp.x), Math.max(9, v.scale * 0.95) + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * anim.ring);
     ctx.stroke();
+  }
+  // Split-step flash as the opponent hits.
+  if (anim && anim.splitFlash > 0) {
+    for (const pos of s.doubles ? [youPos, partnerPos] : [youPos]) {
+      const X = v.sx(pos.y), Y = v.sy(pos.x);
+      ctx.strokeStyle = rgba(th.ball, anim.splitFlash); ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(X, Y, Math.max(9, v.scale * 0.95) + 10 + (1 - anim.splitFlash) * 14, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (anim.splitText) label(ctx, th, 'Split step lands', v.sx(youPos.y), v.sy(youPos.x) - v.scale - 26, { size: 13, color: th.ball, bg: 'rgba(8,20,28,.85)' });
   }
   if (step >= 2 && !anim) crosshair(ctx, v, th, state.target.x, state.target.y);
   if (anim && anim.ball) ball(ctx, v, th, anim.ball);
@@ -2791,11 +3498,11 @@ function drawSide(ctx, sv, th, s) {
 }
 
 
-return { readTheme, courtView, sideView, idxAt, posAt, drawCourt, drawSide };
+return { readTheme, courtView, sideView, resetLabels, idxAt, posAt, drawCourt, drawSide };
 })();
 
 // src/guide.js
-const __m12 = (() => {
+const __m14 = (() => {
 
 // The built-in guide: welcome cards on first visit, a spotlight tour of the
 // real controls, and a legend of what every mark on the court means.
@@ -2820,15 +3527,19 @@ const LEGEND = [
   { svg: sw('<path d="M6 22 Q32 2 58 18" style="fill:none;stroke:rgba(10,16,4,.55);stroke-width:6;stroke-linecap:round"/><path d="M6 22 Q32 2 58 18" style="fill:none;stroke:var(--ball);stroke-width:3.5;stroke-linecap:round"/>'), text: '<b>The shot</b> as it really flies. Dashed after the bounce.' },
   { svg: sw('<path d="M6 15 H58" style="stroke:var(--on-court);stroke-width:2;stroke-dasharray:5 5"/>'), text: '<b>Incoming ball</b>, for context.' },
   { group: 'Their options' },
-  { svg: sw('<g style="stroke:var(--opp);stroke-width:1.2;opacity:.6"><path d="M58 15 L6 4"/><path d="M58 15 L6 10"/><path d="M58 15 L6 16"/><path d="M58 15 L6 22"/><path d="M58 15 L6 27"/></g>'), text: '<b>Their likely replies</b>: one line per reply.' },
-  { svg: sw('<path d="M58 8 L6 8" style="stroke:var(--opp);stroke-width:3"/><path d="M58 22 L6 22" style="stroke:var(--opp);stroke-width:3;stroke-dasharray:7 5"/>'), text: '<b>Most likely</b> (solid) and <b>most dangerous</b> (dashed) reply.' },
-  { svg: sw('<circle cx="14" cy="15" r="3" style="fill:var(--opp);opacity:.5"/><circle cx="30" cy="15" r="5" style="fill:var(--opp);opacity:.75"/><circle cx="48" cy="15" r="7" style="fill:var(--opp)"/>'), text: '<b>Where replies land</b>. Bigger means more often.' },
+  { svg: sw('<path d="M58 15 L8 15" style="stroke:var(--opp);stroke-width:3"/><circle cx="56" cy="15" r="7" style="fill:none;stroke:var(--opp);stroke-width:2.5"/>'), text: '<b>Their likely reply</b>, and the coral ring where they hit it.' },
   { group: 'Your move' },
-  { svg: sw('<rect x="4" y="5" width="56" height="20" rx="3" style="fill:url(#lg-heat)"/><defs><linearGradient id="lg-heat"><stop offset="0" style="stop-color:var(--you);stop-opacity:0"/><stop offset="1" style="stop-color:var(--you);stop-opacity:.7"/></linearGradient></defs>'), text: '<b>Good places to stand</b>. Brighter is better.' },
-  { svg: sw('<circle cx="32" cy="15" r="11" style="fill:none;stroke:var(--you);stroke-width:1.5;stroke-dasharray:3 4"/>'), text: '<b>How far you can get</b> before they hit it.' },
-  { svg: sw('<path d="M8 15 H50" style="stroke:var(--on-court);stroke-width:3.5"/><path d="M58 15 L47 9 L47 21 Z" style="fill:var(--on-court)"/><circle cx="22" cy="15" r="3" style="fill:var(--on-court)"/><circle cx="36" cy="15" r="3" style="fill:var(--on-court)"/>'), text: '<b>Your move</b>. Each dot is a step.' },
-  { svg: sw('<circle cx="20" cy="15" r="8" style="fill:none;stroke:var(--you);stroke-width:2.5;stroke-dasharray:5 4"/><circle cx="46" cy="15" r="8" style="fill:none;stroke:var(--warn);stroke-width:2.5;stroke-dasharray:5 4"/>'), text: '<b>Recover here</b> (teal). <b>Ideal but out of reach</b> (red).' },
-  { svg: sw('<rect x="3" y="7" width="13" height="16" rx="2" style="fill:var(--you);opacity:.6"/><rect x="18" y="7" width="13" height="16" rx="2" style="fill:var(--partner);opacity:.6"/><rect x="33" y="7" width="13" height="16" rx="2" style="fill:var(--ball);opacity:.6"/><rect x="48" y="7" width="13" height="16" rx="2" style="fill:var(--opp);opacity:.6"/>'), text: '<b>Who covers what</b> (doubles): teal is yours, pale is your partner’s, coral is open (neither of you can reach it). Yellow is <b>call it</b>: you are both equally well placed, so agree who takes it and say “mine” or “yours” early.', doubles: true, wide: true },
+  { svg: sw('<circle cx="32" cy="15" r="10" style="fill:none;stroke:var(--ball);stroke-width:3"/><rect x="26" y="9.5" width="12" height="4" rx="2" style="fill:var(--ball)"/><rect x="26" y="16.5" width="12" height="4" rx="2" style="fill:var(--ball)"/>'), text: '<b>Split step</b>: where your feet should land as they hit.' },
+  { svg: sw('<path d="M8 15 H50" style="stroke:var(--on-court);stroke-width:3.5"/><circle cx="22" cy="15" r="3" style="fill:var(--on-court)"/><circle cx="36" cy="15" r="3" style="fill:var(--on-court)"/>'), text: '<b>Your run</b>. Each dot is a step.' },
+  { svg: sw('<path d="M6 15 H40" style="stroke:var(--on-court);stroke-width:2;stroke-dasharray:5 6"/><circle cx="50" cy="15" r="8" style="fill:none;stroke:var(--you);stroke-width:2.5;stroke-dasharray:5 4"/>'), text: '<b>Then</b>: keep moving to the kitchen line on the next ball.' },
+  { svg: sw('<path d="M4 15 H60" style="stroke:var(--ball);stroke-width:2;stroke-dasharray:2 7;stroke-linecap:round"/>'), text: '<b>Middle lane</b> (doubles): who takes fast and slow balls between you.', doubles: true },
+  { group: 'Coach view' },
+  { svg: sw('<g style="stroke:var(--opp);stroke-width:1.2;opacity:.6"><path d="M58 15 L6 4"/><path d="M58 15 L6 10"/><path d="M58 15 L6 16"/><path d="M58 15 L6 22"/><path d="M58 15 L6 27"/></g>'), text: '<b>Every reply</b> they are likely to hit: one line each.' },
+  { svg: sw('<path d="M58 8 L6 8" style="stroke:var(--opp);stroke-width:3"/><path d="M58 22 L6 22" style="stroke:var(--opp);stroke-width:3;stroke-dasharray:7 5"/>'), text: '<b>Most dangerous</b> reply (dashed).' },
+  { svg: sw('<circle cx="14" cy="15" r="3" style="fill:var(--opp);opacity:.5"/><circle cx="30" cy="15" r="5" style="fill:var(--opp);opacity:.75"/><circle cx="48" cy="15" r="7" style="fill:var(--opp)"/>'), text: '<b>Where replies land</b>. Bigger means more often.' },
+  { svg: sw('<rect x="4" y="5" width="56" height="20" rx="3" style="fill:url(#lg-heat)"/><defs><linearGradient id="lg-heat"><stop offset="0" style="stop-color:var(--you);stop-opacity:0"/><stop offset="1" style="stop-color:var(--you);stop-opacity:.7"/></linearGradient></defs>'), text: '<b>Good places to stand</b> for this one ball. Brighter is better.' },
+  { svg: sw('<path d="M32 6 L41 15 L32 24 L23 15 Z" style="fill:none;stroke:var(--on-court);stroke-width:2;stroke-dasharray:3 3"/>'), text: '<b>Best for this ball only</b>: a dashed diamond, ignoring court position.' },
+  { svg: sw('<rect x="3" y="7" width="13" height="16" rx="2" style="fill:var(--you);opacity:.6"/><rect x="18" y="7" width="13" height="16" rx="2" style="fill:var(--partner);opacity:.6"/><rect x="33" y="7" width="13" height="16" rx="2" style="fill:var(--ball);opacity:.6"/><rect x="48" y="7" width="13" height="16" rx="2" style="fill:var(--opp);opacity:.6"/>'), text: '<b>Who covers what</b> (doubles): teal is yours, pale is your partner’s, coral is open (neither of you can reach it). Yellow is <b>call it</b>: balls the middle rule cannot settle, so say “mine” or “yours” early.', doubles: true, wide: true },
 ];
 
 function legendHTML() {
@@ -2867,8 +3578,8 @@ const ART = `<svg class="welcome-art" viewBox="0 0 560 200" role="img" aria-labe
 const SLIDES = [
   {
     kicker: 'Welcome',
-    title: 'See what happens after the shot',
-    body: () => `<p class="lead">Recovery Coach runs real ball physics on a pickleball court. Set up any moment in a rally and pick a shot. It works out every reply the other side is likely to hit back, and where you${doublesNow() ? ' and your partner' : ''} should be to handle it.</p>
+    title: 'See where to go after every shot',
+    body: () => `<p class="lead">Pick a moment, like the <b>Return</b> or a <b>Third-shot drop</b>. Recovery Coach runs real ball physics to show how far in you${doublesNow() ? ' and your partner' : ''} can get before they hit, where to <b>land your split step</b>, and whether you are safe there.</p>
       ${ART}
       <div class="audience">
         <div><b>For coaches</b>Explain positioning in seconds, one step at a time, then check it stuck with Predict mode.</div>
@@ -2879,10 +3590,10 @@ const SLIDES = [
     kicker: 'Why it helps',
     title: 'Turn “move over there” into something you can see',
     body: () => `<ol class="why">
-      <li><span class="num">1</span><span><b>Cause and effect</b>Every shot opens some replies and closes others. You see all of them, not just the one you pictured.</span></li>
-      <li><span class="num">2</span><span><b>Real time, real steps</b>You get 0.7 seconds, not “enough time”. The app turns that into steps and a pace: walk, jog, shuffle hard or sprint.</span></li>
-      <li><span class="num">3</span><span><b>Fitted to the player</b>Ratings from 2.5 to 7.5 (Pro from 6.0) set how fast and how accurately each player moves and hits.</span></li>
-      <li><span class="num">4</span><span><b>Singles and doubles</b>In doubles it places both partners and shows who covers which balls, including the ones in the middle.</span></li>
+      <li><span class="num">1</span><span><b>Win the race to the net</b>Points are won at the kitchen line. The app shows how far each shot lets you get before they hit, so “follow your return in” becomes steps you can count.</span></li>
+      <li><span class="num">2</span><span><b>Land the split step as they hit</b>Start the hop as they swing, so your feet are down the moment the ball leaves their paddle. Still in the air means late.</span></li>
+      <li><span class="num">3</span><span><b>Cause and effect</b>Tap a what-if (deeper, higher, slower) and see how far it moves you in. A slower, higher return buys you feet.</span></li>
+      <li><span class="num">4</span><span><b>Who takes the middle</b>Fast balls: the player crosscourt from the hitter. Slow balls, like a high drop: the forehand. Set each player’s hand and the app applies it.</span></li>
     </ol>`,
   },
   {
@@ -2894,6 +3605,7 @@ const SLIDES = [
 ];
 
 let isDoublesFn = () => false;
+let isCoachFn = () => false;
 const doublesNow = () => isDoublesFn();
 
 let slide = 0, lastFocus = null;
@@ -2944,31 +3656,30 @@ function closeLegend() {
 function tourStops() {
   const d = doublesNow();
   return [
+    { sel: '#situations', title: 'Pick a moment',
+      text: 'Serve, Return, Third-shot drop, Dinking, Speed-up, Lob, Erne, ATP or Reset. Each one sets up the players, the shot and the rules for you.',
+      tip: 'Coach tip: start with the moment your student finds hardest, then use What if to show the fix.' },
     { sel: '#court-wrap', title: 'The court',
-      text: d ? 'You are teal, your partner is pale, the opponents are coral. Drag anyone to set up the moment, and drag the yellow target to aim the shot. Tap you or your partner to see that player’s numbers.'
-        : 'You are teal, your opponent is coral. Drag either one to set up the moment, and drag the yellow target to aim the shot.',
-      tip: 'Coach tip: recreate a rally your student just played, so the lesson is about their own shot.' },
-    { sel: '#format', title: 'Singles or doubles',
-      text: 'Switch formats at any time. Doubles adds a partner and a second opponent, and the app places both of you.' },
-    ...(d ? [{ sel: '#hitter', title: 'Who hits',
-      text: 'Choose whether you or your partner plays the shot. A great question is “your partner just hit that, where do YOU go?”' }] : []),
-    { sel: '#shots', title: 'Pick a shot',
-      text: 'Each shot comes with realistic speed, spin and height for the player’s level. The side view below shows the result.' },
-    { sel: '#side-wrap', title: 'Height and clearance',
-      text: 'Drag the round handle to set how high the ball is when it is hit, and the yellow diamond to set how high it clears the net.' },
-    { sel: '#steps', title: 'Step through the rally',
-      text: '1 Incoming, 2 Your shot, 3 Their options, 4 Your move. Tap a step to reveal one idea at a time, or press Play to watch it in slow motion.',
-      tip: 'Coach tip: stop on step 3 and ask “so where do you go?” before showing step 4.' },
-    { sel: '#ambition-col', title: 'How ambitious?',
-      text: 'Bottom: just get the ball back. Top: be set early and take it where you can attack. The recovery spot moves as you slide. A red dashed line marks the highest level that can be reached in time.' },
-    { sel: '#summary', title: 'How hard is the move?',
-      text: d ? 'Distance, steps and the pace needed, from Walk to Not possible, for whoever is selected. The note underneath says it in plain words, including who covers what.'
-        : 'Distance, steps and the pace needed, from Walk to Not possible, plus the share of likely replies you would return. The note underneath says it in plain words.' },
-    { sel: '#mode', title: 'Predict mode',
-      text: 'Turns it into a quiz: the answer is hidden, you tap where you would recover, then reveal how close you were.',
+      text: d ? 'You are teal, your partner is pale, the opponents are coral. The white arrow is your run, and the yellow ring with two feet is where you land your split step as they hit. Drag anyone, or the yellow target, to change the moment.'
+        : 'You are teal, your opponent is coral. The white arrow is your run, and the yellow ring with two feet is where you land your split step as they hit. Drag anyone, or the yellow target, to change the moment.' },
+    { sel: '#verdict', title: 'The answer',
+      text: 'What to do in plain words, how many steps, how hard you have to move, and whether you are set, on the way in, or caught short when they hit.' },
+    { sel: '#whatif', title: 'What if?',
+      text: 'Change one thing (deeper, higher, slower, a drive instead) and see how much closer to the net it gets you. Undo puts it back.',
+      tip: 'Coach tip: ask your student to guess the result before tapping.' },
+    { sel: '#shot-group', title: 'Shot and height',
+      text: 'Choose a different shot, and set how high it clears the net: Low, Medium or High. Higher and slower usually buys you time.' },
+    { sel: '#players-group', title: 'Levels',
+      text: 'Set your team and the other team from 2.5 to 7.5 (Pro from 6.0). Better players move faster and hit more accurately.' },
+    ...(d ? [{ sel: '#hands-group', title: 'Hands',
+      text: 'Set who is right- or left-handed. Fast balls down the middle go to the player crosscourt from the hitter; slow balls go to the forehand.' }] : []),
+    { sel: '#play', title: 'Play it',
+      text: 'Watch the rally in slow motion: the run, the split step landing as they hit, and their likely reply.' },
+    { sel: '#mode', title: 'Quiz',
+      text: 'Hides the answer. Tap where you think you should land your split step, then reveal how close you were.',
       tip: 'Coach tip: quiz first, explain second. It sticks better.' },
-    { sel: '#players-group', title: 'Player levels',
-      text: 'Set everyone’s level from 2.5 to 7.5 (Pro from 6.0). Your movement can be set apart from your skill, for quick players who are still learning shots, or the other way round.' },
+    { sel: '#coach', title: 'Coach view',
+      text: 'All the detail: every reply they could hit, the rally steps, the side view, each player’s own rating, the rules, and who covers what.' },
     { sel: '#help', title: 'Help is always here',
       text: 'Open this menu any time for the welcome, this tour, or the list of what every mark means.' },
   ];
@@ -3050,6 +3761,7 @@ function closeMenus() {
 function initGuide(opts = {}) {
   tourOpts = opts;
   if (opts.isDoubles) isDoublesFn = opts.isDoubles;
+  if (opts.isCoach) isCoachFn = opts.isCoach;
 
   $('help').addEventListener('click', (e) => {
     e.stopPropagation();
@@ -3107,83 +3819,43 @@ return { initGuide };
 
 // src/main.js
 const __m0 = (() => {
-const { DEFAULT_STATE, profilesFor, solveStudentShot, solveIncoming, analyse, isDoubles, partnerHits, hitterOf, withDoublesPositions, looksLikeReturn } = __m1;
-const { SHOTS, shotById } = __m4;
-const { LEVELS, movePlan, scoreAt, replyValues } = __m8;
-const { teamPlan, teamHeat, teamScoreAt, replyOwners, coverageZones, cellOf } = __m9;
-const { travelTime, travelDistance, PRO_RATING } = __m3;
-const { shotSummary, opponentSummary, moveSummary, describeDirection, zoneName, doublesOpponentSummary, doublesMoveSummary } = __m10;
+const { DEFAULT_STATE, profilesFor, solveStudentShot, solveIncoming, analyse, isDoubles, partnerHits, hitterOf, looksLikeReturn } = __m1;
+const { SHOTS, shotById, heightIndex } = __m4;
+const { LEVELS, movePlan } = __m8;
+const { teamPlan, teamHeat, replyOwners, coverageZones } = __m9;
+const { travelTime, PRO_RATING } = __m3;
+const { shotSummary, opponentSummary, zoneName, doublesOpponentSummary, describeDirection, planTitle, playerLine, verdictLine, middleLine, VERDICT, SPLIT_TIP } = __m11;
+const { middleOwner } = __m10;
+const { SITUATIONS, situationById, situationPatch } = __m12;
 const { BALL_R, netHeight } = __m2;
-const { readTheme, courtView, sideView, drawCourt, drawSide, posAt } = __m11;
-const { initGuide } = __m12;
+const { readTheme, courtView, sideView, drawCourt, drawSide, posAt } = __m13;
+const { initGuide } = __m14;
 // App wiring: state, controls, drag handling, animation.
+//
+// The simple view shows the taught answer (engine/plan.js): run, land the
+// split step as they hit, keep going to the kitchen line. Coach view adds the
+// physics detail underneath (reply fans, heat map, who covers what).
 
 
-const STORE_KEY = 'recovery-coach-v1';
-
-const SINGLES_EXAMPLES = [
-  { name: 'Deep crosscourt drive', state: {} }, // the default state
-  { name: 'Third-shot drop', state: {
-    student: { x: -1, y: -20, z: 1.6 }, opponent: { x: 2, y: 8.5 }, shotId: 'drop', target: { x: -1.5, y: 3.5 }, clearance: 1.2,
-  } },
-  { name: 'Dink exchange', state: {
-    student: { x: -3, y: -7.6, z: 1.0 }, opponent: { x: 2, y: 8 }, shotId: 'dink', target: { x: 4, y: 4.5 }, clearance: 0.5,
-  } },
-  { name: 'Speed-up at the kitchen', state: {
-    student: { x: -2, y: -7.6, z: 2.8 }, opponent: { x: 1, y: 7.8 }, shotId: 'speedup', target: { x: 2.5, y: 9.5 }, clearance: 0.4,
-  } },
-  { name: 'Lob over a net player', state: {
-    student: { x: 1, y: -8, z: 2.2 }, opponent: { x: 0, y: 8 }, shotId: 'lob', target: { x: -3, y: 19 }, clearance: 9,
-  } },
-  { name: 'Overhead put-away', state: {
-    student: { x: 0, y: -9, z: 7.5 }, opponent: { x: -2, y: 16 }, shotId: 'overhead', target: { x: 6, y: 12 }, clearance: 3,
-  } },
-  { name: 'Return of serve', state: {
-    student: { x: 4, y: -21, z: 2.4 }, opponent: { x: -4, y: 21.5 }, shotId: 'drive', target: { x: -2, y: 18.5 }, clearance: 2.5, rule: 'return',
-  } },
-];
-
-const NET_TEAM = { opponent: { x: -4, y: 7.8 }, opponent2: { x: 4, y: 7.8 } };
-const DOUBLES_EXAMPLES = [
-  { name: 'Third-shot drop', state: {
-    student: { x: 4, y: -20, z: 1.6 }, partner: { x: -4, y: -20, z: 1.6 }, opponent: { x: -4, y: 8 }, opponent2: { x: 4, y: 8 },
-    shotId: 'drop', target: { x: -3, y: 3.5 }, clearance: 1.2,
-  } },
-  { name: 'Crosscourt dink battle', state: {
-    student: { x: 4, y: -7.6, z: 1.0 }, partner: { x: -4, y: -7.6, z: 1.0 }, ...NET_TEAM,
-    shotId: 'dink', target: { x: -4, y: 4.5 }, clearance: 0.5,
-  } },
-  { name: 'Your partner dinks crosscourt', state: {
-    hitter: 'partner', student: { x: 4, y: -7.6, z: 1.0 }, partner: { x: -4, y: -7.6, z: 1.0 }, ...NET_TEAM,
-    shotId: 'dink', target: { x: 4, y: 4.5 }, clearance: 0.5,
-  } },
-  { name: 'Speed-up, all four at the net', state: {
-    student: { x: -2, y: -7.6, z: 2.8 }, partner: { x: 5, y: -7.6, z: 2.0 }, opponent: { x: -4, y: 7.8 }, opponent2: { x: 3, y: 7.8 },
-    shotId: 'speedup', target: { x: 3.5, y: 9 }, clearance: 0.4,
-  } },
-  { name: 'Return and come in', state: {
-    rule: 'return', student: { x: 5, y: -21, z: 2.4 }, partner: { x: -4, y: -8, z: 2.0 }, opponent: { x: -5, y: 21.5 }, opponent2: { x: 5, y: 21 },
-    shotId: 'drive', target: { x: -3, y: 19 }, clearance: 2.5,
-  } },
-  { name: 'Lob over the net team', state: {
-    student: { x: 3, y: -7.8, z: 2.2 }, partner: { x: -4, y: -7.8, z: 2.0 }, opponent: { x: -4, y: 8 }, opponent2: { x: 4, y: 8 },
-    shotId: 'lob', target: { x: -3, y: 19 }, clearance: 9,
-  } },
-  { name: 'Drive down the middle', state: {
-    student: { x: 3, y: -19, z: 2.5 }, partner: { x: -4, y: -19, z: 2.0 }, opponent: { x: -4, y: 19 }, opponent2: { x: 4, y: 19 },
-    shotId: 'drive', target: { x: 0, y: 18 }, clearance: 1.5,
-  } },
-];
+const STORE_KEY = 'recovery-coach-v2';
+const VIEW_KEY = 'recovery-coach-view';
+// Settings that belong to the people, not the moment: kept when the moment changes.
+const KEEP = ['studentSkill', 'studentMove', 'linkMove', 'oppSkill', 'partnerSkill', 'opp2Skill', 'studentHand', 'partnerHand'];
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const keepOf = (s) => Object.fromEntries(KEEP.map((k) => [k, s[k]]));
+
+function freshState(format = 'doubles', situation = 'return', keep = {}) {
+  return { ...structuredClone(DEFAULT_STATE), ...keep, format, ...situationPatch(situation, format) };
+}
 
 function loadState() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw) return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+    if (raw) return { ...freshState(), ...JSON.parse(raw) };
   } catch { /* storage unavailable */ }
-  return structuredClone(DEFAULT_STATE);
+  return freshState();
 }
 let saveTimer = 0;
 function saveState() {
@@ -3192,15 +3864,19 @@ function saveState() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* ignore */ }
   }, 300);
 }
+function loadView() {
+  try { return localStorage.getItem(VIEW_KEY) === 'coach' ? 'coach' : 'simple'; } catch { return 'simple'; }
+}
 
 let state = loadState();
 const ui = {
-  step: 4, level: 5, mode: 'lesson', guess: null, revealed: false, focus: 0, keepRally: false,
+  view: loadView(), step: 4, level: 5, mode: 'lesson', guess: null, revealed: false, focus: 0,
+  keepRally: false, whatIf: null,
   layers: { heat: true, fan: true, zones: true, split: true },
 };
 let profiles = profilesFor(state);
 let shot = null, incoming = null, analysis = null, stale = true;
-let plan = null, view = null, featured = { likely: -1, danger: -1 };
+let view = null, featured = { likely: -1, danger: -1 };
 let drag = null, sideZMax = 10, anim = null;
 let theme = readTheme();
 
@@ -3209,7 +3885,8 @@ const cctx = court.getContext('2d'), sctx = side.getContext('2d');
 let cv = courtView(1, 1), sv = sideView(1, 1, cv, 10);
 
 const doubles = () => isDoubles(state);
-const examples = () => (doubles() ? DOUBLES_EXAMPLES : SINGLES_EXAMPLES);
+const coach = () => ui.view === 'coach';
+const plan = () => (!stale && analysis && analysis.outcome === 'rally' ? analysis.plan : null);
 
 // ---------------------------------------------------------------- compute
 
@@ -3226,7 +3903,7 @@ function scheduleSlow(delay = 40) {
   $('busy').hidden = false;
   slowTimer = setTimeout(() => {
     try {
-      analysis = shot && shot.ok ? analyse(state, shot, profiles) : null;
+      analysis = shot && shot.ok ? analyse(state, shot, profiles, { coach: coach() }) : null;
     } catch (err) {
       console.error(err);
       analysis = null;
@@ -3240,42 +3917,42 @@ function scheduleSlow(delay = 40) {
   refresh();
 }
 
-/** Turn the analysis into what the screen shows at the current level. */
-function derive() {
-  plan = null; view = null; featured = { likely: -1, danger: -1 };
-  if (!analysis || analysis.outcome !== 'rally') return;
-  const rec = analysis.rec, L = ui.level;
+/** Summary used to compare before and after a what-if. */
+function snapshot() {
+  if (!analysis) return { outcome: 'none' };
+  if (analysis.outcome !== 'rally') return { outcome: analysis.outcome };
+  const p = analysis.plan, you = p.players[0];
+  return { outcome: 'rally', verdict: p.verdict, handle: p.handle, gap: Math.abs(you.split.y), short: you.short, goal: p.goal };
+}
 
-  if (analysis.doubles) {
-    const tp = teamPlan(rec, L);
-    const focus = ui.focus;
-    const other = tp.plans[1 - focus].target;
-    const owners = replyOwners(rec, tp.plans[0].target, tp.plans[1].target, Math.max(L, 5));
-    const n = owners.length || 1;
-    const shares = { you: 0, partner: 0, call: 0 };
-    analysis.replies.forEach((r, i) => {
-      const o = owners[i];
-      if (o === 0) shares.you += r.w; else if (o === 1) shares.partner += r.w; else if (o === 2) shares.call += r.w;
-    });
-    const tot = analysis.replies.reduce((a, r) => a + r.w, 0) || n;
-    for (const k of Object.keys(shares)) shares[k] /= tot;
-    const p = tp.plans[focus];
-    view = {
-      plans: tp.plans, focus, tp, shares, owners,
-      grid: rec.grid, heat: teamHeat(rec, L, focus, other.x, other.y),
-      zones: coverageZones(analysis.replies, owners),
-      reach: { x: p.start.x, y: p.start.y, r: travelDistance(p.tMove, p.profile) },
-      ceiling: rec.ceiling, tMove: p.tMove, getBack: tp.getBack,
-    };
-    plan = p;
-  } else {
-    plan = movePlan(rec, L);
-    view = {
-      plans: [plan], focus: 0, grid: rec.grid, heat: rec.scores[L],
-      reach: { x: state.student.x, y: state.student.y, r: travelDistance(rec.tMove, profiles.student) },
-      ceiling: rec.ceiling, tMove: rec.tMove, getBack: plan.getBack,
-    };
+function compareText(before, after) {
+  if (!after || after.outcome === 'none') return '';
+  if (after.outcome === 'winner') return 'Now it is a winner: they cannot reach it.';
+  if (after.outcome === 'out') return 'Now it lands out.';
+  if (after.outcome !== 'rally') return 'Now they have no reliable reply.';
+  if (before.outcome !== 'rally') return `Now it comes back: ${VERDICT[after.verdict].label.toLowerCase()}.`;
+  const parts = [];
+  if (after.goal === 'net') {
+    const d = before.gap - after.gap; // positive: you split closer to the net
+    if (Math.abs(d) >= 1) parts.push(d > 0 ? `You get ${Math.round(d)} ft closer to the net` : `You stop ${Math.round(-d)} ft further back`);
+    else parts.push('You get about as far in');
   }
+  const dh = Math.round((after.handle - before.handle) * 100);
+  if (Math.abs(dh) >= 2) parts.push(`${dh > 0 ? 'handle' : 'handle'} ${Math.abs(dh)}% ${dh > 0 ? 'more' : 'fewer'} of their replies`);
+  let t = parts.join(' and ') || 'About the same';
+  if (after.verdict !== before.verdict) t += `. Now: ${VERDICT[after.verdict].label.toLowerCase()}`;
+  return `${t}.`;
+}
+
+/** Turn the analysis into what the screen shows. */
+function derive() {
+  view = null; featured = { likely: -1, danger: -1 };
+  if (ui.whatIf && ui.whatIf.pending) {
+    ui.whatIf.text = compareText(ui.whatIf.before, snapshot());
+    ui.whatIf.pending = false;
+  }
+  if (!analysis || analysis.outcome !== 'rally') return;
+  const pl = analysis.plan;
 
   // Most likely: the reply that lands nearest the busiest landing cell.
   const d = analysis.density;
@@ -3287,17 +3964,44 @@ function derive() {
     const dd = Math.hypot(r.landX - px, r.landY - py);
     if (dd < bestD) { bestD = dd; featured.likely = i; }
   });
-  // Most dangerous: the reply the recovery spot(s) handle worst.
-  let vals;
-  if (analysis.doubles) {
-    const qa = cellOf(view.plans[0].target.x, view.plans[0].target.y), qb = cellOf(view.plans[1].target.x, view.plans[1].target.y);
-    vals = analysis.replies.map((_, r) => Math.max(rec.V[0][rec.at(0, qa) + r], rec.V[1][rec.at(0, qb) + r]));
-  } else {
-    vals = replyValues(rec, plan.target.x, plan.target.y, 0);
-  }
+  // Most dangerous: the reply the team handles worst from the split-step spots.
   let worst = -1;
-  vals.forEach((v, i) => { if (i !== featured.likely && (worst < 0 || v < vals[worst])) worst = i; });
+  pl.perReply.forEach((vals, i) => {
+    const v = Math.max(...vals);
+    if (i !== featured.likely && (worst < 0 || v < Math.max(...pl.perReply[worst]))) worst = i;
+  });
   featured.danger = worst;
+
+  // Coach view: the maps for this one ball.
+  const rec = analysis.rec;
+  if (!rec) return;
+  const L = ui.level;
+  if (analysis.doubles) {
+    const tp = teamPlan(rec, L);
+    const focus = ui.focus;
+    const other = tp.plans[1 - focus].target;
+    let owners = replyOwners(rec, tp.plans[0].target, tp.plans[1].target, Math.max(L, 5));
+    // Balls both could take follow the team's middle rule.
+    owners = owners.map((o, i) => (o === 2 ? middleOwner(analysis.middle, analysis.replies[i].mph) ?? 2 : o));
+    const shares = { you: 0, partner: 0, call: 0 };
+    analysis.replies.forEach((r, i) => {
+      const o = owners[i];
+      if (o === 0) shares.you += r.w; else if (o === 1) shares.partner += r.w; else if (o === 2) shares.call += r.w;
+    });
+    const tot = analysis.replies.reduce((a, r) => a + r.w, 0) || 1;
+    for (const k of Object.keys(shares)) shares[k] /= tot;
+    view = {
+      grid: rec.grid, heat: teamHeat(rec, L, focus, other.x, other.y), focus,
+      zones: coverageZones(analysis.replies, owners), shares,
+      best: tp.plans[focus].ideal,
+    };
+  } else {
+    const mp = movePlan(rec, L);
+    view = { grid: rec.grid, heat: rec.scores[L], focus: 0, best: mp.ideal };
+  }
+  // Only show "best for this ball" when it differs from the plan's spot.
+  const mine = pl.players.find((p) => p.who === view.focus) || pl.players[0];
+  if (view.best && Math.hypot(view.best.x - mine.split.x, view.best.y - mine.split.y) < 2.5) view.best = null;
 }
 
 function recomputeAll() {
@@ -3327,12 +4031,12 @@ function sizeCanvas(canvas, ctx) {
 }
 
 function scene() {
-  const showAnswer = ui.mode === 'lesson' || ui.revealed;
+  const showAnswer = (ui.mode === 'lesson' || ui.revealed) && !anim;
   const an = stale ? null : analysis;
   return {
-    state, step: anim ? anim.step : ui.step, layers: ui.layers, incoming, shot, analysis: an,
-    view: an && an.outcome === 'rally' ? view : null,
-    showAnswer: showAnswer && !anim, level: ui.level, guess: ui.guess, featured,
+    state, step: anim ? anim.step : coach() ? ui.step : 4, layers: ui.layers, incoming, shot, analysis: an,
+    view, coach: coach(), showAnswer, guess: ui.guess, featured, focus: ui.focus,
+    middle: an && an.outcome === 'rally' ? an.middle : null,
     anim: anim ? anim.frame : null,
     doubles: doubles(), hitter: hitterOf(state), partnerHits: partnerHits(state),
     oppReach: profiles.opponent.reach,
@@ -3342,26 +4046,32 @@ function scene() {
 
 function draw() {
   const [cw, ch] = sizeCanvas(court, cctx);
-  const [sw, sh] = sizeCanvas(side, sctx);
   cv = courtView(cw, ch);
-  if (!drag) {
-    let zTop = Math.max(hitterOf(state).z + 2, 8);
-    if (shot && shot.ok) for (let i = 0; i < shot.path.n; i++) zTop = Math.max(zTop, shot.path.z[i] + 1.5);
-    sideZMax = Math.min(24, Math.ceil(zTop));
-  }
-  sv = sideView(sw, sh, cv, sideZMax);
   const s = scene();
   drawCourt(cctx, cv, theme, s);
-  drawSide(sctx, sv, theme, s);
+  if (coach()) {
+    const [sw, sh] = sizeCanvas(side, sctx);
+    if (!drag) {
+      let zTop = Math.max(hitterOf(state).z + 2, 8);
+      if (shot && shot.ok) for (let i = 0; i < shot.path.n; i++) zTop = Math.max(zTop, shot.path.z[i] + 1.5);
+      sideZMax = Math.min(24, Math.ceil(zTop));
+    }
+    sv = sideView(sw, sh, cv, sideZMax);
+    drawSide(sctx, sv, theme, s);
+  }
 }
 
-// ---------------------------------------------------------------- UI text
+// ---------------------------------------------------------------- screen text
 
-function fmt(v, d = 1) { return Number.isFinite(v) ? v.toFixed(d) : '–'; }
 const pressed = (sel, attr, value) => document.querySelectorAll(sel).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === value)));
 
 function refresh() {
-  $('app').dataset.format = state.format;
+  const app = $('app');
+  app.dataset.format = state.format;
+  app.dataset.view = ui.view;
+  document.documentElement.classList.toggle('coach', coach());
+  $('coach').setAttribute('aria-pressed', String(coach()));
+
   document.querySelectorAll('.step').forEach((b) => {
     const n = Number(b.dataset.step);
     const cur = anim ? anim.step : ui.step;
@@ -3372,19 +4082,31 @@ function refresh() {
   pressed('#mode button', 'mode', ui.mode);
   pressed('#hitter button', 'hitter', state.hitter);
   pressed('#focus button', 'focus', ui.focus === 1 ? 'partner' : 'you');
+  pressed('.sit', 'sit', state.situation || '');
   pressed('.shot-btn', 'shot', state.shotId);
-  $('shot-blurb').textContent = shotById(state.shotId).blurb;
+  const sh = shotById(state.shotId);
+  if (!sh.main) $('more-shots').open = true;
+  $('shot-blurb').textContent = sh.blurb;
+  pressed('#height button', 'height', String(heightIndex(sh, state.clearance)));
+  pressed('#hand-you button', 'hand', state.studentHand || 'R');
+  pressed('#hand-partner button', 'hand', state.partnerHand || 'R');
   pressed('#rule button', 'rule', state.rule);
   document.querySelectorAll('#incoming button').forEach((b) => {
-    b.setAttribute('aria-pressed', String(b.dataset.incoming === (state.rule === 'return' ? 'bounce' : state.incoming)));
-    b.disabled = state.rule === 'return';
+    const forced = state.rule !== 'rally';
+    b.setAttribute('aria-pressed', String(b.dataset.incoming === (forced ? 'bounce' : state.incoming)));
+    b.disabled = forced;
   });
-  $('rule-hint').textContent = state.rule === 'return'
-    ? 'The serve bounced before it was hit, and the return must bounce before the serving team can play it.'
-    : 'Anyone can volley from outside the kitchen.';
+  $('rule-hint').textContent = {
+    rally: 'Anyone can volley from outside the kitchen.',
+    serve: 'Your serve and their return must both bounce (two-bounce rule), so the serving team stays back.',
+    return: 'The serve bounced before it was hit, and the return must bounce before the serving team can play it.',
+  }[state.rule];
   $('opp-label').textContent = doubles() ? 'Opponent A' : 'Opponent';
+  document.querySelectorAll('.team-label').forEach((el) => { el.textContent = doubles() ? 'Your team' : 'You'; });
+  document.querySelectorAll('.them-label').forEach((el) => { el.textContent = doubles() ? 'Their team' : 'Opponent'; });
 
-  for (const [id, v] of [['student', state.studentSkill], ['opp', state.oppSkill], ['partner', state.partnerSkill], ['opp2', state.opp2Skill]]) {
+  for (const [id, v] of [['student', state.studentSkill], ['opp', state.oppSkill], ['partner', state.partnerSkill], ['opp2', state.opp2Skill],
+    ['team', state.studentSkill], ['them', state.oppSkill]]) {
     setRating(`o-${id}`, v);
     $(`r-${id}`).value = v;
   }
@@ -3394,7 +4116,10 @@ function refresh() {
   $('link-move').checked = state.linkMove;
 
   refreshAmbition();
-  refreshSummary();
+  refreshVerdict();
+  refreshWhatIf();
+  refreshCoachNote();
+  refreshPanels();
   requestDraw();
 }
 
@@ -3405,59 +4130,110 @@ function setRating(id, v) {
 }
 
 function refreshAmbition() {
-  const v = !stale && view ? view : null;
-  // Keep the thumb inside the track: positions run from 26px to (height - 26px).
   const at = (f) => `calc(26px + (100% - 52px) * ${clamp(f, 0, 1).toFixed(4)})`;
   const f = ui.level / (LEVELS - 1);
   $('amb-thumb').style.bottom = at(f);
   $('amb-fill').style.height = at(f);
   $('amb-val').textContent = String(ui.level);
   $('amb').setAttribute('aria-valuenow', String(ui.level));
-  const ceil = $('amb-ceiling'), over = $('amb-over');
-  ceil.querySelector('span').textContent = doubles() ? 'Team ceiling' : 'Your ceiling';
-  const hide = !v || v.ceiling >= LEVELS - 1 || (ui.mode === 'predict' && !ui.revealed);
-  ceil.hidden = hide; over.hidden = hide;
-  let isOver = false;
-  if (!hide) {
-    const pos = clamp((v.ceiling + 0.5) / (LEVELS - 1), 0, 1);
-    ceil.style.bottom = at(pos);
-    over.style.height = `calc(100% - ${at(pos)})`;
-    isOver = ui.level > v.ceiling;
-    ceil.classList.toggle('below', isOver);
-  }
-  $('amb').setAttribute('aria-valuetext', `Level ${ui.level} of ${LEVELS - 1}${isOver ? ', above the ceiling' : ''}`);
-  $('amb-thumb').classList.toggle('over', isOver);
+  $('amb').setAttribute('aria-valuetext', `Level ${ui.level} of ${LEVELS - 1}`);
 }
 
-function refreshSummary() {
-  const rally = !stale && analysis && analysis.outcome === 'rally' && view;
-  const showAnswer = ui.mode === 'lesson' || ui.revealed;
-  const show = rally && showAnswer && ui.step >= 4 && plan;
-  $('s-time').textContent = rally && ui.step >= 3 ? `${fmt(view.tMove, 2)} s` : '–';
-  $('s-dist').textContent = show ? `${Math.round(plan.idealDist)} ft` : '–';
-  $('s-steps').textContent = show ? String(plan.idealPace.steps) : '–';
-  $('s-ret-k').textContent = doubles() ? 'Team returns' : 'Replies returned';
-  $('s-ret').textContent = show ? `${Math.round(view.getBack * 100)}%` : '–';
+function setVerdictBox(kind, icon, labelText, title, lines = {}) {
+  $('v-badge').dataset.v = kind;
+  $('v-icon').textContent = icon;
+  $('v-label').textContent = labelText;
+  $('v-title').textContent = title;
+  for (const k of ['you', 'partner', 'why', 'middle']) $(`v-${k}`).textContent = lines[k] || '';
+}
+
+function refreshVerdict() {
   const order = ['walk', 'jog', 'shuffle', 'sprint', 'impossible'];
-  const k = order.indexOf(show ? plan.idealPace.level.key : null);
+  let paceKey = null, time = '–', steps = '–';
+  const hidden = ui.mode === 'predict' && !ui.revealed;
+  $('split-tip').textContent = SPLIT_TIP;
+
+  if (shot && !shot.ok) {
+    setVerdictBox('exposed', '!', 'Not possible', 'That shot cannot be hit from here', { why: 'Change the height or move the yellow target.' });
+  } else if (!analysis) {
+    setVerdictBox('info', '…', 'Working', 'Working out their options…');
+  } else if (analysis.outcome !== 'rally') {
+    const msg = {
+      winner: ['made', '✓', 'Winner', 'Winner: they cannot reach it'],
+      out: ['exposed', '!', 'Out', 'This lands out'],
+      'forced-error': ['made', '✓', 'Pressure', 'They reach it, but have no reliable reply'],
+    }[analysis.outcome];
+    setVerdictBox(msg[0], msg[1], msg[2], msg[3], { why: opponentSummary(analysis) });
+  } else if (hidden) {
+    setVerdictBox('info', '?', 'Your call', 'Where do you land your split step?', { why: 'Tap the court where you think you should be when they hit. Then reveal the answer.' });
+  } else {
+    const p = analysis.plan;
+    const v = VERDICT[p.verdict];
+    const you = p.players[0], mate = p.players[1];
+    setVerdictBox(p.verdict, v.icon, v.label, planTitle(state, p), {
+      you: playerLine(you, p, true),
+      partner: mate ? `Your partner ${playerLine(mate, p, false).replace(/^./, (c) => c.toLowerCase())}` : '',
+      why: verdictLine(state, p, shot),
+      middle: analysis.middle ? middleLine(analysis.middle) : '',
+    });
+    time = `${p.tc.toFixed(1)} s`;
+    steps = String(you.steps);
+    paceKey = you.made ? (you.dist < 1.5 ? null : you.pace.level.key) : (you.covered < 1 ? null : 'sprint');
+  }
+  // While a new answer is being worked out, keep the last one, dimmed.
+  $('verdict').classList.toggle('stale', stale && !!analysis);
+  $('s-time').textContent = time;
+  $('s-steps').textContent = steps;
+  const k = order.indexOf(paceKey);
   document.querySelectorAll('#pace-bar span').forEach((sp, i) => {
     sp.classList.toggle('on', i === k);
     sp.classList.toggle('lit', k >= 0 && i < k);
   });
+}
 
-  // Coach's note
+function refreshWhatIf() {
+  const sit = situationById(state.situation);
+  const box = $('whatif');
+  box.hidden = !sit || (ui.mode === 'predict' && !ui.revealed);
+  if (box.hidden) return;
+  const wrap = $('whatif-buttons');
+  if (wrap.dataset.sit !== sit.id) {
+    wrap.dataset.sit = sit.id;
+    wrap.innerHTML = '';
+    sit.whatIf.forEach((w, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = w.label; b.dataset.i = String(i);
+      b.addEventListener('click', () => applyWhatIf(sit, i));
+      wrap.appendChild(b);
+    });
+  }
+  const res = $('whatif-result');
+  res.hidden = !ui.whatIf;
+  if (ui.whatIf) $('whatif-text').textContent = ui.whatIf.pending ? `${ui.whatIf.label}: working it out…` : `${ui.whatIf.label}: ${ui.whatIf.text}`;
+}
+
+function applyWhatIf(sit, i) {
+  const w = sit.whatIf[i];
+  const before = snapshot();
+  const prev = structuredClone(state);
+  state = { ...state, ...w.apply(state), situation: sit.id };
+  ui.whatIf = { label: w.label, before, prev, pending: true, text: '' };
+  ui.guess = null; ui.revealed = false;
+  recomputeAll();
+}
+
+function refreshCoachNote() {
+  if (!coach()) return;
   const parts = [];
   const step = anim ? anim.step : ui.step;
   const pHits = partnerHits(state);
   const h = hitterOf(state);
   if (incoming) {
     const taker = pHits ? 'your partner takes' : 'you take';
-    if (state.rule === 'return') {
-      parts.push([1, `The serve must bounce (two-bounce rule), and ${taker} it at ${h.z.toFixed(1)} ft, ${zoneName(h.y)}. The return must bounce too.`]);
-    } else {
-      const who = pHits ? 'your partner, who takes' : 'you and you take';
-      parts.push([1, `The ball comes to ${who} it ${incoming.kind === 'volley' ? 'in the air' : 'after the bounce'} at ${h.z.toFixed(1)} ft, ${zoneName(h.y)}.`]);
-    }
+    if (state.rule === 'return') parts.push([1, `The serve must bounce (two-bounce rule), and ${taker} it at ${h.z.toFixed(1)} ft, ${zoneName(h.y)}.`]);
+    else parts.push([1, `The ball comes ${incoming.kind === 'volley' ? 'in the air' : 'after the bounce'} and ${taker} it at ${h.z.toFixed(1)} ft, ${zoneName(h.y)}.`]);
+  } else if (state.rule === 'serve') {
+    parts.push([1, `${pHits ? 'Your partner serves' : 'You serve'} from ${zoneName(h.y)}; the return must bounce.`]);
   }
   if (shot && shot.ok && step >= 2) {
     let t = shotSummary(shot);
@@ -3467,8 +4243,13 @@ function refreshSummary() {
     if (shot.tooFast) t += ` That is more pace than a typical ${skill.toFixed(1)} can produce (about ${Math.round(hp.maxDrive)} mph).`;
     parts.push([2, t]);
   }
-  if (step >= 3 && !stale && analysis) parts.push([3, analysis.doubles || doubles() ? doublesOpponentSummary(analysis) : opponentSummary(analysis)]);
-  if (step >= 4 && show) parts.push([4, analysis.doubles ? doublesMoveSummary(view.tp, view.shares) : moveSummary(plan, ui.level, LEVELS)]);
+  if (step >= 3 && !stale && analysis) parts.push([3, analysis.doubles ? doublesOpponentSummary(analysis) : opponentSummary(analysis)]);
+  if (step >= 4 && !stale && analysis && analysis.outcome === 'rally' && view) {
+    let t = `The team handles ${Math.round(analysis.plan.handle * 100)}% of their likely replies from the split-step spots.`;
+    if (view.shares) t += ` You take about ${Math.round(view.shares.you * 100)}%, your partner ${Math.round(view.shares.partner * 100)}%${view.shares.call >= 0.05 ? `, and ${Math.round(view.shares.call * 100)}% are a toss-up` : ''}.`;
+    if (view.best) t += ` For this ball alone, the best spot at ambition ${ui.level} is the dashed diamond; the plan still heads for the kitchen line, because that is where points are won.`;
+    parts.push([4, t]);
+  }
   const note = $('note');
   note.innerHTML = '';
   parts.forEach(([n, t], i) => {
@@ -3476,114 +4257,105 @@ function refreshSummary() {
     span.textContent = (i ? ' ' : '') + t;
     note.appendChild(span);
   });
-  if (stale) note.appendChild(Object.assign(document.createElement('span'), { textContent: parts.length ? ' Working out their options…' : 'Working out their options…' }));
+}
 
-  // Serve-and-return formation while Rules says "Rally": offer the rule.
-  $('suggest').hidden = !(looksLikeReturn(state) && !ui.keepRally && !anim);
-
-  // Banner
-  const banner = $('banner');
-  let msg = null, warn = false;
-  if (shot && !shot.ok) { msg = 'That shot is not possible from here. Raise the net clearance or move the target.'; warn = true; }
-  else if (!stale && analysis && analysis.outcome !== 'rally' && ui.step >= 3) msg = opponentSummary(analysis);
-  banner.hidden = !msg;
-  if (msg) { banner.textContent = msg; banner.classList.toggle('warn', warn); }
-
-  // Predict panel
+function refreshPanels() {
+  const rally = !stale && analysis && analysis.outcome === 'rally';
   const predict = $('predict');
-  predict.hidden = !(ui.mode === 'predict' && ui.step >= 4);
+  predict.hidden = ui.mode !== 'predict';
   if (!predict.hidden) {
     $('reveal').disabled = !ui.guess || !rally;
     $('reveal').hidden = ui.revealed;
     $('retry').hidden = !ui.revealed;
     $('predict-text').textContent = predictText(rally);
   }
+  $('suggest').hidden = !(looksLikeReturn(state) && !ui.keepRally && !anim);
+  const banner = $('banner');
+  banner.hidden = !(shot && !shot.ok);
+  if (!banner.hidden) { banner.textContent = 'That shot is not possible from here.'; banner.classList.add('warn'); }
   $('play').disabled = !(shot && shot.ok) || (ui.mode === 'predict' && !ui.revealed);
 }
 
 function predictText(rally) {
-  if (!rally) return 'This shot does not lead to a rally. Pick another shot to quiz on.';
-  if (!ui.guess) return doubles()
-    ? 'Where should YOU be when they hit it? Tap your spot (the teal player).'
-    : 'Where should you be when they hit it? Tap your side of the court.';
+  if (!rally) return 'This shot does not lead to a rally. Pick another moment to quiz on.';
+  if (!ui.guess) return 'Tap where you should land your split step as they hit.';
   if (!ui.revealed) return 'Happy with that spot? Reveal the answer, or tap again to move it.';
-  const rec = analysis.rec, g = ui.guess;
-  const me = view.plans[0];
-  let yours, lvl;
-  if (analysis.doubles) {
-    const mate = view.plans[1].target;
-    yours = teamScoreAt(rec, 0, g, mate);
-    lvl = teamScoreAt(rec, ui.level, g, mate) / (me.idealScore || 1);
-  } else {
-    yours = scoreAt(rec, 0, g.x, g.y);
-    lvl = scoreAt(rec, ui.level, g.x, g.y) / (me.ideal.score || 1);
-  }
-  const off = Math.hypot(g.x - me.ideal.x, g.y - me.ideal.y);
-  const inTime = travelTime(Math.hypot(g.x - me.start.x, g.y - me.start.y), profiles.student) <= view.plans[0].tMove;
-  const dir = describeDirection(me.ideal.x - g.x, me.ideal.y - g.y);
-  const who = analysis.doubles ? 'your team returns' : 'you return';
-  return `From your spot ${who} ${Math.round(yours * 100)}% of their likely replies (best ${Math.round(view.getBack * 100)}%), `
-    + `scoring ${Math.round(Math.min(1, lvl) * 100)}% of the best at this ambition level. `
-    + (off < 1.5 ? 'You were right on it. ' : `The best spot is ${dir} of your guess. `)
-    + (inTime ? 'You could get there in time.' : 'You could not get there in time.');
+  const me = analysis.plan.players[0], g = ui.guess;
+  const off = Math.hypot(g.x - me.split.x, g.y - me.split.y);
+  const inTime = travelTime(Math.hypot(g.x - me.start.x, g.y - me.start.y), me.profile) <= me.tRun + 0.05;
+  const dir = describeDirection(me.split.x - g.x, me.split.y - g.y);
+  if (off < 2) return `Spot on. ${inTime ? 'You can get there in time.' : ''}`;
+  let t = `The split-step spot is ${dir} of your guess. `;
+  t += inTime
+    ? (Math.abs(g.y) > Math.abs(me.split.y) + 1 ? 'You can get there, but you stopped short: keep running until they start their swing.' : 'You can get there in time.')
+    : 'You cannot get that far before they hit: you would still be running when the ball comes.';
+  return t;
 }
 
 // ---------------------------------------------------------------- controls
 
-function fillExamples() {
-  const sel = $('example');
-  sel.length = 1;
-  examples().forEach((ex, i) => {
-    const o = document.createElement('option');
-    o.value = String(i); o.textContent = ex.name;
-    sel.appendChild(o);
-  });
+function setSituation(id) {
+  stopPlay();
+  state = freshState(state.format, id, keepOf(state));
+  ui.whatIf = null; ui.guess = null; ui.revealed = false; ui.keepRally = false; ui.focus = 0;
+  recomputeAll();
 }
-
-const KEEP = ['studentSkill', 'studentMove', 'linkMove', 'oppSkill', 'partnerSkill', 'opp2Skill', 'format'];
 
 function setFormat(f) {
   if (f === state.format) return;
   stopPlay();
-  state.format = f;
-  if (f === 'doubles') {
-    const ok = state.partner && state.partner.y < 0 && state.opponent2 && state.opponent2.y > 0
-      && Math.hypot(state.partner.x - state.student.x, state.partner.y - state.student.y) >= 3
-      && Math.hypot(state.opponent2.x - state.opponent.x, state.opponent2.y - state.opponent.y) >= 3;
-    if (!ok) state = withDoublesPositions(state);
-  }
-  ui.focus = 0; ui.guess = null; ui.revealed = false; ui.keepRally = false;
-  fillExamples();
+  state = freshState(f, state.situation || 'return', keepOf(state));
+  ui.whatIf = null; ui.focus = 0; ui.guess = null; ui.revealed = false; ui.keepRally = false;
   recomputeAll();
 }
 
+function setView(v) {
+  if (v === ui.view) return;
+  ui.view = v;
+  try { localStorage.setItem(VIEW_KEY, v); } catch { /* ignore */ }
+  refresh();
+  // Coach view needs the full maps; compute them if this analysis lacks them.
+  if (coach() && analysis && analysis.outcome === 'rally' && !analysis.rec) scheduleSlow(0);
+  else { derive(); refresh(); }
+}
+
+/** A user edit (not a what-if): the comparison chip no longer applies. */
+function userEdit() { ui.whatIf = null; ui.guess = null; ui.revealed = false; }
+
 function buildControls() {
-  const shots = $('shots');
+  const sits = $('situations');
+  for (const s of SITUATIONS) {
+    const b = document.createElement('button');
+    b.className = 'sit'; b.type = 'button'; b.dataset.sit = s.id; b.textContent = s.name;
+    b.addEventListener('click', () => setSituation(s.id));
+    sits.appendChild(b);
+  }
   for (const s of SHOTS) {
     const b = document.createElement('button');
     b.className = 'shot-btn'; b.dataset.shot = s.id; b.textContent = s.name; b.type = 'button';
     b.addEventListener('click', () => selectShot(s.id));
-    shots.appendChild(b);
+    $(s.main ? 'shots' : 'shots-more').appendChild(b);
   }
-  fillExamples();
-  const sel = $('example');
-  sel.addEventListener('change', () => {
-    if (sel.value === '') return;
-    const ex = examples()[Number(sel.value)];
-    const keep = Object.fromEntries(KEEP.map((k) => [k, state[k]]));
-    state = { ...structuredClone(DEFAULT_STATE), ...structuredClone(ex.state), ...keep };
-    sel.value = '';
-    ui.guess = null; ui.revealed = false; ui.keepRally = false;
-    recomputeAll();
-  });
 
   document.querySelectorAll('#format button').forEach((b) => b.addEventListener('click', () => setFormat(b.dataset.format)));
+  $('coach').addEventListener('click', () => setView(coach() ? 'simple' : 'coach'));
   document.querySelectorAll('#hitter button').forEach((b) => b.addEventListener('click', () => {
     if (state.hitter === b.dataset.hitter) return;
     state.hitter = b.dataset.hitter;
-    ui.guess = null; ui.revealed = false;
+    userEdit();
     recomputeAll();
   }));
+  document.querySelectorAll('#height button').forEach((b) => b.addEventListener('click', () => {
+    state.clearance = shotById(state.shotId).heights[Number(b.dataset.height)];
+    userEdit();
+    recomputeAll();
+  }));
+  for (const [id, key] of [['hand-you', 'studentHand'], ['hand-partner', 'partnerHand']]) {
+    document.querySelectorAll(`#${id} button`).forEach((b) => b.addEventListener('click', () => {
+      state[key] = b.dataset.hand;
+      recomputeAll();
+    }));
+  }
   document.querySelectorAll('#focus button').forEach((b) => b.addEventListener('click', () => {
     ui.focus = b.dataset.focus === 'partner' ? 1 : 0;
     derive();
@@ -3601,7 +4373,7 @@ function buildControls() {
     if (ui.mode === 'predict') ui.step = 4;
     refresh();
   }));
-  document.querySelectorAll('#rule button').forEach((b) => b.addEventListener('click', () => { state.rule = b.dataset.rule; recomputeAll(); }));
+  document.querySelectorAll('#rule button').forEach((b) => b.addEventListener('click', () => { state.rule = b.dataset.rule; userEdit(); recomputeAll(); }));
   document.querySelectorAll('#incoming button').forEach((b) => b.addEventListener('click', () => { state.incoming = b.dataset.incoming; computeFast(); refresh(); saveState(); }));
 
   const rating = (id, apply) => {
@@ -3615,6 +4387,8 @@ function buildControls() {
       t = setTimeout(() => { scheduleSlow(0); saveState(); }, 250);
     });
   };
+  rating('r-team', (v) => { state.studentSkill = v; state.partnerSkill = v; if (!state.linkMove) state.studentMove = v; });
+  rating('r-them', (v) => { state.oppSkill = v; state.opp2Skill = v; });
   rating('r-student', (v) => { state.studentSkill = v; });
   rating('r-move', (v) => { state.studentMove = v; });
   rating('r-opp', (v) => { state.oppSkill = v; });
@@ -3630,6 +4404,12 @@ function buildControls() {
     $(id).addEventListener('change', (e) => { ui.layers[key] = e.target.checked; requestDraw(); });
   }
 
+  $('whatif-undo').addEventListener('click', () => {
+    if (!ui.whatIf) return;
+    state = ui.whatIf.prev;
+    ui.whatIf = null;
+    recomputeAll();
+  });
   $('suggest-apply').addEventListener('click', () => { state.rule = 'return'; recomputeAll(); });
   $('suggest-dismiss').addEventListener('click', () => { ui.keepRally = true; refresh(); });
   $('reveal').addEventListener('click', () => { ui.revealed = true; refresh(); });
@@ -3647,9 +4427,12 @@ function selectShot(id) {
   state.shotId = id;
   state.target = s.target(h);
   state.clearance = s.clearance;
+  if (id === 'serve') state.rule = 'serve';
+  else if (id === 'return') state.rule = 'return';
+  else if (state.rule === 'serve') state.rule = 'rally';
   if (id === 'overhead' && h.z < 6) h.z = 7.5;
   if (id !== 'overhead' && h.z > 6.5) h.z = 3;
-  ui.guess = null; ui.revealed = false;
+  userEdit();
   recomputeAll();
 }
 
@@ -3676,7 +4459,7 @@ function setupAmbition() {
 function setLevel(L) {
   if (L === ui.level) return;
   ui.level = L;
-  if (ui.mode === 'lesson' && ui.step < 4) ui.step = 4;
+  if (ui.step < 4) ui.step = 4;
   derive();
   refresh();
 }
@@ -3689,7 +4472,7 @@ function pointerPos(canvas, e) {
 function courtHandles() {
   const hs = [['you', state.student], ['opp', state.opponent]];
   if (doubles()) hs.push(['partner', state.partner], ['opp2', state.opponent2]);
-  if (ui.step >= 2) hs.push(['target', state.target]);
+  hs.push(['target', state.target]);
   return hs;
 }
 
@@ -3709,8 +4492,8 @@ function setupCourtDrag() {
       return;
     }
     const c = cv.toCourt(px, py);
-    if (ui.mode === 'predict' && ui.step >= 4 && !ui.revealed && c.y < 0) {
-      ui.guess = { x: clamp(c.x, -13, 13), y: clamp(c.y, -27, -0.3) };
+    if (ui.mode === 'predict' && !ui.revealed && c.y < 0) {
+      ui.guess = { x: clamp(c.x, -14, 14), y: clamp(c.y, -27, -0.3) };
       refresh();
     }
   });
@@ -3723,8 +4506,8 @@ function setupCourtDrag() {
     if (!drag.moved && Math.hypot(px - drag.x0, py - drag.y0) < 6) return; // still a tap
     drag.moved = true;
     const c = cv.toCourt(px, py);
-    const near = (p) => { p.x = clamp(c.x, -13, 13); p.y = clamp(c.y, -27, -0.5); };
-    const far = (p) => { p.x = clamp(c.x, -13, 13); p.y = clamp(c.y, 0.5, 27); };
+    const near = (p) => { p.x = clamp(c.x, -14, 14); p.y = clamp(c.y, -27, -0.5); };
+    const far = (p) => { p.x = clamp(c.x, -14, 14); p.y = clamp(c.y, 0.5, 27); };
     if (drag.kind === 'you') near(state.student);
     if (drag.kind === 'partner') near(state.partner);
     if (drag.kind === 'opp') far(state.opponent);
@@ -3732,7 +4515,7 @@ function setupCourtDrag() {
     if (drag.kind === 'target') far(state.target);
     computeFast({ withIncoming: false });
     stale = true;
-    ui.guess = null; ui.revealed = false;
+    userEdit();
     refresh();
   });
   const end = () => {
@@ -3740,14 +4523,14 @@ function setupCourtDrag() {
     const d = drag;
     drag = null;
     if (!d.moved) {
-      // In Predict mode a tap is always a guess, even on a player ("stay here").
+      // In the quiz a tap is always a guess, even on a player ("split right here").
       const c = cv.toCourt(d.x0, d.y0);
-      if (ui.mode === 'predict' && ui.step >= 4 && !ui.revealed && c.y < 0) {
-        ui.guess = { x: clamp(c.x, -13, 13), y: clamp(c.y, -27, -0.3) };
+      if (ui.mode === 'predict' && !ui.revealed && c.y < 0) {
+        ui.guess = { x: clamp(c.x, -14, 14), y: clamp(c.y, -27, -0.3) };
         refresh();
         return;
       }
-      // A tap on your team picks whose numbers and heat map to show.
+      // A tap on your team picks whose map to show in Coach view.
       if (doubles() && (d.kind === 'you' || d.kind === 'partner')) {
         ui.focus = d.kind === 'partner' ? 1 : 0;
         derive();
@@ -3767,7 +4550,7 @@ function setupSideDrag() {
     const [px, py] = pointerPos(side, e);
     const h = hitterOf(state);
     const hs = [['contact', sv.sx(h.y), sv.sz(h.z)]];
-    if (shot && shot.ok && ui.step >= 2) hs.push(['net', sv.sx(0), sv.sz(shot.zNet)]);
+    if (shot && shot.ok) hs.push(['net', sv.sx(0), sv.sz(shot.zNet)]);
     let best = null, bestD = 30;
     for (const [kind, x, y] of hs) {
       const d = Math.hypot(x - px, y - py);
@@ -3791,6 +4574,7 @@ function setupSideDrag() {
     if (drag.kind === 'net') state.clearance = clamp(z - netHeight(drag.xCross) - BALL_R, 0.05, 18);
     computeFast({ withIncoming: false });
     stale = true;
+    userEdit();
     refresh();
   });
   const end = () => { if (!drag) return; drag = null; recomputeAll(); };
@@ -3827,7 +4611,6 @@ function stopPlay() {
   anim = null;
   $('play').classList.remove('playing');
   $('play').querySelector('span:last-child').textContent = 'Play';
-  ui.step = 4;
   refresh();
 }
 
@@ -3842,22 +4625,26 @@ function tick(now) {
   if (!anim) return;
   const a = anim;
   const T = ((now - a.t0) / 1000) * a.slow;
-  const pHits = partnerHits(state);
+  const pl = a.rally ? analysis.plan : null;
   const you0 = { x: state.student.x, y: state.student.y };
   const mate0 = { x: state.partner.x, y: state.partner.y };
   const opp0 = { x: state.opponent.x, y: state.opponent.y };
   const opp20 = { x: state.opponent2.x, y: state.opponent2.y };
-  const plans = view ? view.plans : [];
-  const youTarget = plans[0] ? plans[0].target : you0;
-  const mateTarget = plans[1] ? plans[1].target : mate0;
-  const ps = profiles.student, pp = profiles.partner, po = profiles.opponent;
-  const lag = (hits, p) => (hits ? p.followThrough : 0.1);
-  const youAt = (t) => moveToward(you0, youTarget, travelDistance(t - lag(!pHits, ps), ps));
-  const mateAt = (t) => moveToward(mate0, mateTarget, travelDistance(t - lag(pHits, pp), pp));
-  const runner = (t, from) => moveToward(from, a.body, travelDistance(t - po.reaction, po));
+  const po = profiles.opponent;
+  // Each player runs toward their split-step spot and is planted there by the hop.
+  const runner = (who, from) => (t) => {
+    const p = pl && pl.players.find((q) => q.who === who);
+    if (!p) return from;
+    const lag = p.hits ? p.profile.followThrough : 0.1;
+    const f = p.tRun > 0 ? clamp((t - lag) / p.tRun, 0, 1) : 1;
+    const eased = f * f * (3 - 2 * f);
+    return { x: p.start.x + (p.split.x - p.start.x) * eased, y: p.start.y + (p.split.y - p.start.y) * eased };
+  };
+  const youAt = runner(0, you0), mateAt = runner(1, mate0);
+  const oppRun = (t, from) => moveToward(from, a.body, Math.max(0, (t - po.reaction)) * po.topSpeed * 0.8);
   const opps = (t) => ({
-    opp: a.rally && a.receiver === 'opp' ? runner(t, opp0) : opp0,
-    opp2: a.rally && a.receiver === 'opp2' ? runner(t, opp20) : opp20,
+    opp: a.rally && a.receiver === 'opp' ? oppRun(t, opp0) : opp0,
+    opp2: a.rally && a.receiver === 'opp2' ? oppRun(t, opp20) : opp20,
   });
   let frame;
   if (T < a.tA && incoming) {
@@ -3866,12 +4653,13 @@ function tick(now) {
   } else if (T < a.tA + a.tB) {
     const t = T - a.tA;
     a.step = t < a.tB - 0.05 ? 2 : 3;
-    const you = youAt(t);
-    frame = { ball: posAt(shot.path, t), you, partner: mateAt(t), ...opps(t), ring: a.rally ? 1 - t / a.tB : null, ringAt: you };
+    // The hop happens in the last moment before their contact.
+    const hop = pl ? clamp((t - pl.players[0].hopAt) / (a.tB - pl.players[0].hopAt || 1), 0, 1) : 0;
+    frame = { ball: posAt(shot.path, t), you: youAt(t), partner: mateAt(t), ...opps(t), ring: a.rally ? 1 - t / a.tB : null, splitFlash: hop > 0 ? hop : 0, splitText: hop > 0.6 };
   } else if (a.reply && T < a.tA + a.tB + a.tC) {
     const t = T - a.tA - a.tB;
     a.step = 3;
-    frame = { ball: posAt(a.reply.path, a.reply.contact.t + t), you: youAt(a.tB), partner: mateAt(a.tB), ...opps(a.tB) };
+    frame = { ball: posAt(a.reply.path, a.reply.contact.t + t), you: youAt(a.tB), partner: mateAt(a.tB), ...opps(a.tB), splitFlash: Math.max(0, 1 - t / 0.35) };
   } else if (T < a.tA + a.tB + a.tC + 0.5) {
     a.step = a.rally ? 3 : 2;
     frame = { ball: null, you: youAt(a.tB), partner: mateAt(a.tB), ...opps(a.tB) };
@@ -3880,17 +4668,12 @@ function tick(now) {
     return;
   }
   a.frame = frame;
-  refreshSteps();
-  draw();
-  requestAnimationFrame(tick);
-}
-
-function refreshSteps() {
   document.querySelectorAll('.step').forEach((b) => {
     const n = Number(b.dataset.step);
-    if (n === anim.step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
-    b.classList.toggle('done', n < anim.step);
+    if (n === a.step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
   });
+  draw();
+  requestAnimationFrame(tick);
 }
 
 // ---------------------------------------------------------------- boot
@@ -3904,6 +4687,7 @@ function boot() {
   new MutationObserver(retheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   initGuide({
     isDoubles: doubles,
+    isCoach: coach,
     beforeTour: () => {
       stopPlay();
       ui.mode = 'lesson'; ui.step = 4; ui.guess = null; ui.revealed = false;
