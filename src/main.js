@@ -11,12 +11,12 @@ import {
 import { SHOTS, shotById, heightIndex } from './engine/solver.js';
 import { LEVELS, movePlan } from './engine/recovery.js';
 import { teamPlan, teamHeat, replyOwners, coverageZones } from './engine/team.js';
-import { travelTime, PRO_RATING } from './engine/ratings.js';
+import { PRO_RATING, moveAfter } from './engine/ratings.js';
 import {
   shotSummary, opponentSummary, zoneName, doublesOpponentSummary, describeDirection,
   planTitle, playerLine, verdictLine, middleLine, VERDICT, SPLIT_TIP,
 } from './engine/narrate.js';
-import { middleOwner } from './engine/plan.js';
+import { middleOwner, canGetTo, SPLIT_LEAD } from './engine/plan.js';
 import { SITUATIONS, situationById, situationPatch } from './engine/situations.js';
 import { BALL_R, netHeight } from './engine/physics.js';
 import { readTheme, courtView, sideView, drawCourt, drawSide, posAt } from './render.js';
@@ -467,7 +467,7 @@ function predictText(rally) {
   if (!ui.revealed) return 'Happy with that spot? Reveal the answer, or tap again to move it.';
   const me = analysis.plan.players[0], g = ui.guess;
   const off = Math.hypot(g.x - me.split.x, g.y - me.split.y);
-  const inTime = travelTime(Math.hypot(g.x - me.start.x, g.y - me.start.y), me.profile) <= me.tRun + 0.05;
+  const inTime = canGetTo(me, g);
   const dir = describeDirection(me.split.x - g.x, me.split.y - g.y);
   if (off < 2) return `Spot on. ${inTime ? 'You can get there in time.' : ''}`;
   let t = `The split-step spot is ${dir} of your guess. `;
@@ -816,14 +816,21 @@ function tick(now) {
   const opp0 = { x: state.opponent.x, y: state.opponent.y };
   const opp20 = { x: state.opponent2.x, y: state.opponent2.y };
   const po = profiles.opponent;
-  // Each player runs toward their split-step spot and is planted there by the hop.
+  // Each player runs toward their split-step spot (already moving if they
+  // hit and go), then brakes through the hop and lands as the opponent hits.
   const runner = (who, from) => (t) => {
     const p = pl && pl.players.find((q) => q.who === who);
-    if (!p) return from;
-    const lag = p.hits ? p.profile.followThrough : 0.1;
-    const f = p.tRun > 0 ? clamp((t - lag) / p.tRun, 0, 1) : 1;
-    const eased = f * f * (3 - 2 * f);
-    return { x: p.start.x + (p.split.x - p.start.x) * eased, y: p.start.y + (p.split.y - p.start.y) * eased };
+    if (!p || p.covered < 0.1) return from;
+    const tt = t - p.lag;
+    let d;
+    if (tt <= 0) d = 0;
+    else if (tt <= p.tRun) d = moveAfter(tt, p.k).d;
+    else {
+      const run = moveAfter(p.tRun, p.k), h = Math.min(tt - p.tRun, SPLIT_LEAD);
+      d = run.d + run.v * h - (run.v / (2 * SPLIT_LEAD)) * h * h;
+    }
+    const f = clamp(d / Math.max(p.reach, 1e-6), 0, 1) * (p.covered / Math.max(p.dist, 1e-6));
+    return { x: p.start.x + (p.home.x - p.start.x) * f, y: p.start.y + (p.home.y - p.start.y) * f };
   };
   const youAt = runner(0, you0), mateAt = runner(1, mate0);
   const oppRun = (t, from) => moveToward(from, a.body, Math.max(0, (t - po.reaction)) * po.topSpeed * 0.8);

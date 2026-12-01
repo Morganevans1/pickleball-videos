@@ -218,6 +218,7 @@ test('rules: the note only says "most likely" when there was a real choice', () 
 // ---------------------------------------------------------------- the taught plan
 
 import { SITUATIONS, situationPatch } from '../src/engine/situations.js';
+import { shotById } from '../src/engine/solver.js';
 import { SPLIT_LEAD, middleRule, middleOwner, SLOW_MPH } from '../src/engine/plan.js';
 
 const sit = (id, format = 'doubles', extra = {}) => ({ ...structuredClone(DEFAULT_STATE), format, ...situationPatch(id, format), ...extra });
@@ -295,4 +296,16 @@ test('Erne: a player outside the sideline may volley next to the net', () => {
   const an = quick(sit('erne'));
   assert.equal(an.outcome, 'rally');
   assert.ok(an.plan.handle > 0.6);
+});
+
+test('plan: hit and go — a slow, high return gets a 4.0 to the line; a fast, low one does not', () => {
+  const ret = (h) => {
+    const st = sit('return');
+    st.clearance = shotById('return').heights[h];
+    return quick(st).plan.players[0];
+  };
+  const high = ret(2), low = ret(0);
+  assert.ok(high.made && Math.abs(high.split.y) <= 9, `high: split at ${high.split.y}`);
+  assert.ok(!low.made && Math.abs(low.split.y) >= 11, `low: split at ${low.split.y}`);
+  assert.ok(high.lag < 0.05 && high.k.v0 > 0, 'already moving at contact, no pause');
 });

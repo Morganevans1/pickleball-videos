@@ -949,20 +949,21 @@ const RATING_MIN = 2.5;
 const RATING_MAX = 7.5;
 const PRO_RATING = 6.0;
 
-// rating, reaction s, lateral top speed ft/s, aim error deg (1 sd),
-// pace error (fraction, 1 sd), max drive mph, max topspin rpm
+// rating, reaction s, lateral (shuffle) top speed ft/s, aim error deg (1 sd),
+// pace error (fraction, 1 sd), max drive mph, max topspin rpm,
+// forward run top speed ft/s (running at the net is faster than shuffling)
 const TABLE = [
-  [2.5, 0.40, 8.0, 4.0, 0.15, 30, 800],
-  [3.5, 0.33, 10.0, 3.0, 0.11, 38, 1200],
-  [4.5, 0.28, 12.0, 2.2, 0.08, 45, 1600],
-  [5.5, 0.24, 14.0, 1.6, 0.06, 52, 2000],
-  [6.0, 0.22, 15.0, 1.3, 0.05, 55, 2200],
-  [7.0, 0.20, 16.0, 1.0, 0.04, 60, 2500],
-  [7.5, 0.19, 17.0, 0.9, 0.035, 62, 2700],
+  [2.5, 0.40, 8.0, 4.0, 0.15, 30, 800, 10],
+  [3.5, 0.33, 10.0, 3.0, 0.11, 38, 1200, 12],
+  [4.5, 0.28, 12.0, 2.2, 0.08, 45, 1600, 14],
+  [5.5, 0.24, 14.0, 1.6, 0.06, 52, 2000, 16],
+  [6.0, 0.22, 15.0, 1.3, 0.05, 55, 2200, 17],
+  [7.0, 0.20, 16.0, 1.0, 0.04, 60, 2500, 18.5],
+  [7.5, 0.19, 17.0, 0.9, 0.035, 62, 2700, 19],
 ];
 
-const RATING_TABLE = TABLE.map(([rating, reaction, topSpeed, aimErr, paceErr, maxDrive, maxTopspin]) => ({
-  rating, reaction, topSpeed, aimErr, paceErr, maxDrive, maxTopspin,
+const RATING_TABLE = TABLE.map(([rating, reaction, topSpeed, aimErr, paceErr, maxDrive, maxTopspin, runSpeed]) => ({
+  rating, reaction, topSpeed, aimErr, paceErr, maxDrive, maxTopspin, runSpeed,
 }));
 
 function interp(r, col) {
@@ -990,7 +991,9 @@ function makeProfile(skill, movement = skill) {
     skill, movement,
     reaction: interp(movement, 1),
     topSpeed,
-    accel: topSpeed / 0.45,           // reaches top speed in ~0.45 s
+    accel: topSpeed / 0.45,           // reaches top shuffle speed in ~0.45 s
+    runSpeed: interp(movement, 7),    // forward run toward the net
+    runAccel: interp(movement, 7) / 0.6, // reaches top run speed in ~0.6 s from standing
     reach: 4.0,                       // body centre to paddle with a lunge, ft
     stepLength: 2.5,                  // a shuffle step, ft
     followThrough: 0.2,               // s after contact before recovery starts
@@ -1019,6 +1022,26 @@ function travelDistance(t, p) {
   return 0.5 * p.accel * tAcc * tAcc + (t - tAcc) * p.topSpeed;
 }
 
+/**
+ * Movement in a given direction, possibly already moving at the start.
+ * `fwd` (0–1) is how much of the move is straight toward the net: those moves
+ * use running speed, sideways and backward moves use shuffle speed.
+ */
+function kinematics(p, fwd = 0, v0 = 0) {
+  const f = Math.max(0, Math.min(1, fwd));
+  const vmax = p.topSpeed + (p.runSpeed - p.topSpeed) * f;
+  const accel = p.accel + (p.runAccel - p.accel) * f;
+  return { vmax, accel, v0: Math.min(v0, vmax) };
+}
+
+/** Distance (ft) and speed after time t under kinematics k. */
+function moveAfter(t, k) {
+  if (t <= 0) return { d: 0, v: k.v0 };
+  const tAcc = (k.vmax - k.v0) / k.accel;
+  if (t <= tAcc) return { d: k.v0 * t + 0.5 * k.accel * t * t, v: k.v0 + k.accel * t };
+  return { d: k.v0 * tAcc + 0.5 * k.accel * tAcc * tAcc + (t - tAcc) * k.vmax, v: k.vmax };
+}
+
 const PACE_LEVELS = [
   { max: 0.001, label: 'Stay', key: 'stay' },
   { max: 0.35, label: 'Walk', key: 'walk' },
@@ -1032,9 +1055,12 @@ const PACE_LEVELS = [
  * How hard the move is: fastest possible travel time divided by the time
  * available. Over 1 means it cannot be done.
  */
-function paceFor(dist, timeAvailable, p) {
+function paceFor(dist, timeAvailable, p, reachAtFullEffort = null) {
   const need = travelTime(dist, p);
-  const intensity = dist < 0.5 ? 0 : need / Math.max(timeAvailable, 1e-3);
+  // With a reach given (moving start, forward run), effort is the share of it used.
+  const intensity = dist < 0.5 ? 0 : reachAtFullEffort != null
+    ? dist / Math.max(reachAtFullEffort, 1e-3)
+    : need / Math.max(timeAvailable, 1e-3);
   const level = PACE_LEVELS.find((l) => intensity <= l.max);
   return {
     intensity,
@@ -1045,7 +1071,7 @@ function paceFor(dist, timeAvailable, p) {
   };
 }
 
-return { RATING_MIN, RATING_MAX, PRO_RATING, RATING_TABLE, ratingLabel, makeProfile, travelTime, travelDistance, PACE_LEVELS, paceFor };
+return { RATING_MIN, RATING_MAX, PRO_RATING, RATING_TABLE, ratingLabel, makeProfile, travelTime, travelDistance, kinematics, moveAfter, PACE_LEVELS, paceFor };
 })();
 
 // src/engine/solver.js
@@ -2120,7 +2146,7 @@ return { cellOf, analyseTeam, teamHeat, teamScoreAt, teamPlan, replyOwners, cove
 // src/engine/plan.js
 const __m10 = (() => {
 const { COURT } = __m2;
-const { travelTime, travelDistance, paceFor } = __m3;
+const { travelTime, paceFor, kinematics, moveAfter, PACE_LEVELS } = __m3;
 const { heightComfort, MIN_CONTACT_Z, MAX_CONTACT_Z } = __m5;
 // The taught answer: where each player on the student's team goes after the
 // shot, the way the game is coached.
@@ -2137,8 +2163,12 @@ const { heightComfort, MIN_CONTACT_Z, MAX_CONTACT_Z } = __m5;
 // replies from those spots: that is the verdict.
 
 
-const SPLIT_LEAD = 0.3;   // s before their contact to stop and hop, landing as they hit
+const SPLIT_LEAD = 0.25;  // s before their contact that the hop starts, landing as they hit
 const READ_TIME = 0.1;    // s for the player who did not hit to read the shot
+// Hit and go: a player moving forward steps through the ball, so at contact
+// they are already moving toward the net at this share of their run speed,
+// and there is no pause after the follow-through.
+const MOMENTUM = 0.3;
 const LINE_DEPTH = COURT.kitchen + 1;   // body about 1 ft behind the kitchen line
 const BACK_DEPTH = COURT.halfL + 0.5;   // just behind the baseline
 const SLOW_MPH = 24;      // replies slower than this are "slow balls" for the middle rule
@@ -2193,6 +2223,38 @@ function handleValue(pos, profile, reply, noVolley = false) {
 }
 
 /**
+ * How a player moves toward their spot: forward runs are faster than
+ * shuffles, and the hitter moving forward hits and goes (already moving at
+ * contact, no pause after the follow-through).
+ */
+function moveModel(r, start, home, dist, goal) {
+  const fwd = dist > 1e-6 ? Math.max(0, Math.abs(start.y) - Math.abs(home.y)) / dist : 0;
+  const momentum = r.hits && goal === 'net' ? MOMENTUM * fwd : 0;
+  const lag = r.hits ? r.profile.followThrough * (1 - fwd) : READ_TIME;
+  const k = kinematics(r.profile, fwd, momentum * r.profile.runSpeed);
+  return { fwd, lag, k };
+}
+
+/**
+ * Ground covered running for `tRun`, plus the hop: the player brakes into
+ * the split step, so the body keeps travelling (slowing to a stop) while in
+ * the air, and lands as the opponent hits.
+ */
+function reachIn(tRun, k) {
+  const run = moveAfter(tRun, k);
+  return run.d + 0.5 * run.v * SPLIT_LEAD;
+}
+
+/** Can a player in the plan get to `point` (feet down) by the opponent's contact? */
+function canGetTo(p, point) {
+  const d = Math.hypot(point.x - p.start.x, point.y - p.start.y);
+  if (d < 0.5) return true;
+  const fwd = Math.max(0, Math.abs(p.start.y) - Math.abs(point.y)) / d;
+  const k = kinematics(p.profile, fwd, p.k.v0 > 0 ? MOMENTUM * fwd * p.profile.runSpeed : 0);
+  return reachIn(p.tRun, k) >= d - 0.5;
+}
+
+/**
  * The plan for every player on the student's team.
  * @returns { goal, tc, players: [{ who, hits, start, home, split, made, ... }],
  *            handle, verdict: 'made' | 'partial' | 'exposed', perReply }
@@ -2207,26 +2269,31 @@ function planMoves(state, analysis, profiles) {
   const homes = homeSpots(state, main.x, roster.map((r) => r.pos));
 
   const players = roster.map((r, i) => {
-    const lag = r.hits ? r.profile.followThrough : READ_TIME;
-    const tRun = Math.max(0, tc - lag - SPLIT_LEAD);
     const start = { x: r.pos.x, y: r.pos.y };
     let home = homes[i];
     // Within a step and a half of the spot already: hold, do not shuffle a foot.
     if (Math.hypot(home.x - start.x, home.y - start.y) < 1.5) home = { ...start };
     const dist = Math.hypot(home.x - start.x, home.y - start.y);
-    const reach = travelDistance(tRun, r.profile);
+    const mv = moveModel(r, start, home, dist, goalOf(state));
+    const tRun = Math.max(0, tc - mv.lag - SPLIT_LEAD);
+    const reach = reachIn(tRun, mv.k);
     const f = dist > 1e-6 ? Math.min(1, reach / dist) : 1;
     const split = { x: start.x + f * (home.x - start.x), y: start.y + f * (home.y - start.y) };
     const covered = f * dist;
     return {
       who: r.who, hits: r.hits, profile: r.profile, start, home, split, tRun, dist, covered,
+      lag: mv.lag, k: mv.k, reach,
       short: Math.max(0, dist - covered), made: dist - covered <= MADE_TOLERANCE,
       // Running forward takes longer strides than a sideways shuffle.
-      steps: Math.round(covered / (r.profile.stepLength + (dist > 1e-6 ? 0.8 * Math.abs(home.y - start.y) / dist : 0))),
-      pace: paceFor(dist, tRun, r.profile),
+      steps: Math.round(covered / (r.profile.stepLength + 0.8 * mv.fwd)),
+      pace: paceFor(dist, tRun, r.profile, reach),
       hopAt: tc - SPLIT_LEAD,
     };
   });
+  // Within a half step of the spot counts as there: that is a sprint, not "can't".
+  for (const p of players) {
+    if (p.made && p.pace.level.key === 'impossible') p.pace = { ...p.pace, level: PACE_LEVELS.find((l) => l.key === 'sprint') };
+  }
 
   // How well the team handles their likely replies from the split-step spots.
   const noVolley = state.rule === 'serve'; // after our serve, their return must bounce
@@ -2277,7 +2344,7 @@ function middleOwner(rule, mph) {
   return r ? r.who : null;
 }
 
-return { SPLIT_LEAD, READ_TIME, LINE_DEPTH, BACK_DEPTH, SLOW_MPH, SAFE, MADE_TOLERANCE, goalOf, homeSpots, handleValue, planMoves, middleRule, middleOwner };
+return { SPLIT_LEAD, READ_TIME, MOMENTUM, LINE_DEPTH, BACK_DEPTH, SLOW_MPH, SAFE, MADE_TOLERANCE, goalOf, homeSpots, handleValue, canGetTo, planMoves, middleRule, middleOwner };
 })();
 
 // src/engine/scenario.js
@@ -3823,9 +3890,9 @@ const { DEFAULT_STATE, profilesFor, solveStudentShot, solveIncoming, analyse, is
 const { SHOTS, shotById, heightIndex } = __m4;
 const { LEVELS, movePlan } = __m8;
 const { teamPlan, teamHeat, replyOwners, coverageZones } = __m9;
-const { travelTime, PRO_RATING } = __m3;
+const { PRO_RATING, moveAfter } = __m3;
 const { shotSummary, opponentSummary, zoneName, doublesOpponentSummary, describeDirection, planTitle, playerLine, verdictLine, middleLine, VERDICT, SPLIT_TIP } = __m11;
-const { middleOwner } = __m10;
+const { middleOwner, canGetTo, SPLIT_LEAD } = __m10;
 const { SITUATIONS, situationById, situationPatch } = __m12;
 const { BALL_R, netHeight } = __m2;
 const { readTheme, courtView, sideView, drawCourt, drawSide, posAt } = __m13;
@@ -4282,7 +4349,7 @@ function predictText(rally) {
   if (!ui.revealed) return 'Happy with that spot? Reveal the answer, or tap again to move it.';
   const me = analysis.plan.players[0], g = ui.guess;
   const off = Math.hypot(g.x - me.split.x, g.y - me.split.y);
-  const inTime = travelTime(Math.hypot(g.x - me.start.x, g.y - me.start.y), me.profile) <= me.tRun + 0.05;
+  const inTime = canGetTo(me, g);
   const dir = describeDirection(me.split.x - g.x, me.split.y - g.y);
   if (off < 2) return `Spot on. ${inTime ? 'You can get there in time.' : ''}`;
   let t = `The split-step spot is ${dir} of your guess. `;
@@ -4631,14 +4698,21 @@ function tick(now) {
   const opp0 = { x: state.opponent.x, y: state.opponent.y };
   const opp20 = { x: state.opponent2.x, y: state.opponent2.y };
   const po = profiles.opponent;
-  // Each player runs toward their split-step spot and is planted there by the hop.
+  // Each player runs toward their split-step spot (already moving if they
+  // hit and go), then brakes through the hop and lands as the opponent hits.
   const runner = (who, from) => (t) => {
     const p = pl && pl.players.find((q) => q.who === who);
-    if (!p) return from;
-    const lag = p.hits ? p.profile.followThrough : 0.1;
-    const f = p.tRun > 0 ? clamp((t - lag) / p.tRun, 0, 1) : 1;
-    const eased = f * f * (3 - 2 * f);
-    return { x: p.start.x + (p.split.x - p.start.x) * eased, y: p.start.y + (p.split.y - p.start.y) * eased };
+    if (!p || p.covered < 0.1) return from;
+    const tt = t - p.lag;
+    let d;
+    if (tt <= 0) d = 0;
+    else if (tt <= p.tRun) d = moveAfter(tt, p.k).d;
+    else {
+      const run = moveAfter(p.tRun, p.k), h = Math.min(tt - p.tRun, SPLIT_LEAD);
+      d = run.d + run.v * h - (run.v / (2 * SPLIT_LEAD)) * h * h;
+    }
+    const f = clamp(d / Math.max(p.reach, 1e-6), 0, 1) * (p.covered / Math.max(p.dist, 1e-6));
+    return { x: p.start.x + (p.home.x - p.start.x) * f, y: p.start.y + (p.home.y - p.start.y) * f };
   };
   const youAt = runner(0, you0), mateAt = runner(1, mate0);
   const oppRun = (t, from) => moveToward(from, a.body, Math.max(0, (t - po.reaction)) * po.topSpeed * 0.8);

@@ -57,10 +57,10 @@ for those maps. A dashed diamond marks the best spot for that ball alone, ignori
 |---|---|---|
 | Ball flight | `src/engine/physics.js` | Gravity, drag, Magnus lift from topspin/backspin, spin decay, bounce with friction (tuned to the official 78" drop test). Net 34" centre, 36" posts, and no net outside the posts, so an ATP can pass at any height. |
 | Shot solver | `src/engine/solver.js` | Launch speed and angle to land on a target with a chosen net clearance. Shots: drive, drop, dink, lob, serve, return, reset, speed-up, overhead, Erne, ATP. |
-| Ratings | `src/engine/ratings.js` | 2.5–7.5: reaction, speed, aim and pace error, max drive speed, max spin. **Starting estimates to tune.** |
+| Ratings | `src/engine/ratings.js` | 2.5–7.5: reaction, sideways shuffle speed, forward run speed, aim and pace error, max drive speed, max spin. **Starting estimates to tune.** |
 | Every possible shot | `src/engine/launches.js` | Flies a grid of launches and blurs "clears the net and lands in" by the player's error to get each shot's success chance. |
 | Opponents | `src/engine/opponent.js` | Where and when they can play the ball (kitchen and two-bounce rules; only the receiver returns a serve), and their likely replies. With someone at your net they avoid balls that would sit up to be attacked. |
-| **The plan** | `src/engine/plan.js` | Each player runs toward their spot (kitchen line, or the baseline after a serve) until they must split-step so it lands as the opponent hits; then checks how cleanly the team handles the likely replies from there. Also the middle rule. |
+| **The plan** | `src/engine/plan.js` | Each player runs toward their spot (kitchen line, or the baseline after a serve). A hitter moving forward hits and goes: already moving at contact, no pause. Runs toward the net use running speed, sideways moves shuffle speed. The hop starts 0.25 s before the opponent's contact and carries the player forward as they brake, landing as the opponent hits. Then it checks how cleanly the team handles the likely replies from there. Also the middle rule. |
 | Situations | `src/engine/situations.js` | The nine moments, in doubles and singles, and their what-ifs. |
 | Coach maps | `src/engine/recovery.js`, `team.js`, `quality.js` | For Coach view: the best spot(s) for this one ball at each ambition level, and who covers which replies. |
 | Words | `src/engine/narrate.js` | Everything the app says, in plain language. |
