@@ -108,11 +108,19 @@ function snapshot() {
   if (!analysis) return { outcome: 'none' };
   if (analysis.outcome !== 'rally') return { outcome: analysis.outcome };
   const p = analysis.plan, you = p.players[0];
-  return { outcome: 'rally', verdict: p.verdict, handle: p.handle, gap: Math.abs(you.split.y), short: you.short, goal: p.goal };
+  return { outcome: 'rally', verdict: p.verdict, handle: p.handle, gap: Math.abs(you.split.y), short: you.short, goal: p.goal, mph: shot && shot.ok ? shot.mph : null };
 }
 
 function compareText(before, after) {
   if (!after || after.outcome === 'none') return '';
+  // Speed change first: it is usually the reason for everything else.
+  const mphNow = shot && shot.ok ? shot.mph : null;
+  const speed = before.mph != null && mphNow != null && Math.abs(mphNow - before.mph) >= 2
+    ? `${Math.round(before.mph)} → ${Math.round(mphNow)} mph. ` : '';
+  return speed + compareCore(before, after);
+}
+
+function compareCore(before, after) {
   if (after.outcome === 'winner') return 'Now it is a winner: they cannot reach it.';
   if (after.outcome === 'out') return 'Now it lands out.';
   if (after.outcome !== 'rally') return 'Now they have no reliable reply.';

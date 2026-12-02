@@ -3540,6 +3540,18 @@ function drawCourt(ctx, v, th, s) {
     }
   }
 
+  // Ball speeds, tagged on the lines (drawn later so they move around other labels).
+  const speedTags = [];
+  const tagOnPath = (path, i0, i1, mph, color, dy, afterNet = false) => {
+    if (i1 <= i0) return;
+    // Where the ball crosses the net (or halfway between there and the bounce).
+    let k = Math.round((i0 + i1) / 2);
+    for (let i = i0 + 1; i <= i1; i++) {
+      if (Math.sign(path.y[i]) !== Math.sign(path.y[i0])) { k = afterNet ? Math.round((i + i1) / 2) : i; break; }
+    }
+    speedTags.push({ text: `${Math.round(mph)} mph`, x: v.sx(path.y[k]), y: v.sy(path.x[k]) + dy, color });
+  };
+
   // Our shot
   if (step >= 2 && shot && shot.ok) {
     const p = shot.path;
@@ -3558,6 +3570,7 @@ function drawCourt(ctx, v, th, s) {
       ctx.strokeStyle = th.ball; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(v.sx(p.landY), v.sy(p.landX), 6, 0, Math.PI * 2); ctx.stroke();
     }
+    tagOnPath(p, 0, b, shot.mph, th.ball, -(v.fs + 4));
   }
 
   // Their options
@@ -3590,8 +3603,9 @@ function drawCourt(ctx, v, th, s) {
       if (r.path.bounceIdx >= 0) {
         const X = v.sx(r.path.landY), Y = v.sy(r.path.landX);
         ctx.fillStyle = th.opp; ctx.beginPath(); ctx.arc(X, Y, 5, 0, Math.PI * 2); ctx.fill();
-        if (coach && v.scale >= 9 && !(answer && s.doubles)) label(ctx, th, `${text} · ${Math.round(r.mph)} mph`, X, Y + (r.path.landX > 0 ? 16 : -16), { size: v.fs, bg: 'rgba(8,20,28,.7)', color: th.onCourt });
+        if (coach && v.scale >= 9 && !(answer && s.doubles)) label(ctx, th, text, X, Y + (r.path.landX > 0 ? 16 : -16), { size: v.fs, bg: 'rgba(8,20,28,.7)', color: th.onCourt });
       }
+      tagOnPath(r.path, 0, bi, r.mph, th.opp, v.fs + 4, true);
     }
     for (const c of an.contacts) {
       if (!coach && c !== an.main) continue;
@@ -3626,6 +3640,8 @@ function drawCourt(ctx, v, th, s) {
   }
 
   if (answer && plan) drawPlan(ctx, v, th, plan, s);
+
+  for (const t of speedTags) label(ctx, th, t.text, t.x, t.y, { size: v.fs, color: t.color, bg: 'rgba(8,20,28,.85)' });
 
   // Quiz guess
   if (s.guess) {
@@ -3765,10 +3781,10 @@ const LEGEND = [
   { svg: sw(dot('var(--opp)')), text: '<b>Opponents</b>. Drag them too.' },
   { group: 'The ball' },
   { svg: sw('<circle cx="32" cy="15" r="8" style="fill:none;stroke:var(--ball);stroke-width:2.5"/><path d="M20 15h6M38 15h6M32 3v6M32 21v6" style="stroke:var(--ball);stroke-width:2.5"/>'), text: '<b>Target</b>: where the shot is aimed. Drag it.' },
-  { svg: sw('<path d="M6 22 Q32 2 58 18" style="fill:none;stroke:rgba(10,16,4,.55);stroke-width:6;stroke-linecap:round"/><path d="M6 22 Q32 2 58 18" style="fill:none;stroke:var(--ball);stroke-width:3.5;stroke-linecap:round"/>'), text: '<b>The shot</b> as it really flies. Dashed after the bounce.' },
+  { svg: sw('<path d="M6 22 Q32 2 58 18" style="fill:none;stroke:rgba(10,16,4,.55);stroke-width:6;stroke-linecap:round"/><path d="M6 22 Q32 2 58 18" style="fill:none;stroke:var(--ball);stroke-width:3.5;stroke-linecap:round"/>'), text: '<b>The shot</b> as it really flies, tagged with its speed (yellow). Dashed after the bounce.' },
   { svg: sw('<path d="M6 15 H58" style="stroke:var(--on-court);stroke-width:2;stroke-dasharray:5 5"/>'), text: '<b>Incoming ball</b>, for context.' },
   { group: 'Their options' },
-  { svg: sw('<path d="M58 15 L8 15" style="stroke:var(--opp);stroke-width:3"/><circle cx="56" cy="15" r="7" style="fill:none;stroke:var(--opp);stroke-width:2.5"/>'), text: '<b>Their likely reply</b>, and the coral ring where they hit it.' },
+  { svg: sw('<path d="M58 15 L8 15" style="stroke:var(--opp);stroke-width:3"/><circle cx="56" cy="15" r="7" style="fill:none;stroke:var(--opp);stroke-width:2.5"/>'), text: '<b>Their likely reply</b>, tagged with its speed (coral), and the ring where they hit it.' },
   { group: 'Your move' },
   { svg: sw('<circle cx="32" cy="15" r="10" style="fill:none;stroke:var(--ball);stroke-width:3"/><rect x="26" y="9.5" width="12" height="4" rx="2" style="fill:var(--ball)"/><rect x="26" y="16.5" width="12" height="4" rx="2" style="fill:var(--ball)"/>'), text: '<b>Split step</b>: where your feet should land as they hit.' },
   { svg: sw('<path d="M8 15 H50" style="stroke:var(--on-court);stroke-width:3.5"/><circle cx="22" cy="15" r="3" style="fill:var(--on-court)"/><circle cx="36" cy="15" r="3" style="fill:var(--on-court)"/>'), text: '<b>Your run</b>. Each dot is a step.' },
@@ -4162,11 +4178,19 @@ function snapshot() {
   if (!analysis) return { outcome: 'none' };
   if (analysis.outcome !== 'rally') return { outcome: analysis.outcome };
   const p = analysis.plan, you = p.players[0];
-  return { outcome: 'rally', verdict: p.verdict, handle: p.handle, gap: Math.abs(you.split.y), short: you.short, goal: p.goal };
+  return { outcome: 'rally', verdict: p.verdict, handle: p.handle, gap: Math.abs(you.split.y), short: you.short, goal: p.goal, mph: shot && shot.ok ? shot.mph : null };
 }
 
 function compareText(before, after) {
   if (!after || after.outcome === 'none') return '';
+  // Speed change first: it is usually the reason for everything else.
+  const mphNow = shot && shot.ok ? shot.mph : null;
+  const speed = before.mph != null && mphNow != null && Math.abs(mphNow - before.mph) >= 2
+    ? `${Math.round(before.mph)} → ${Math.round(mphNow)} mph. ` : '';
+  return speed + compareCore(before, after);
+}
+
+function compareCore(before, after) {
   if (after.outcome === 'winner') return 'Now it is a winner: they cannot reach it.';
   if (after.outcome === 'out') return 'Now it lands out.';
   if (after.outcome !== 'rally') return 'Now they have no reliable reply.';

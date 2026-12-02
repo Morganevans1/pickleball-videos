@@ -435,6 +435,18 @@ export function drawCourt(ctx, v, th, s) {
     }
   }
 
+  // Ball speeds, tagged on the lines (drawn later so they move around other labels).
+  const speedTags = [];
+  const tagOnPath = (path, i0, i1, mph, color, dy, afterNet = false) => {
+    if (i1 <= i0) return;
+    // Where the ball crosses the net (or halfway between there and the bounce).
+    let k = Math.round((i0 + i1) / 2);
+    for (let i = i0 + 1; i <= i1; i++) {
+      if (Math.sign(path.y[i]) !== Math.sign(path.y[i0])) { k = afterNet ? Math.round((i + i1) / 2) : i; break; }
+    }
+    speedTags.push({ text: `${Math.round(mph)} mph`, x: v.sx(path.y[k]), y: v.sy(path.x[k]) + dy, color });
+  };
+
   // Our shot
   if (step >= 2 && shot && shot.ok) {
     const p = shot.path;
@@ -453,6 +465,7 @@ export function drawCourt(ctx, v, th, s) {
       ctx.strokeStyle = th.ball; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(v.sx(p.landY), v.sy(p.landX), 6, 0, Math.PI * 2); ctx.stroke();
     }
+    tagOnPath(p, 0, b, shot.mph, th.ball, -(v.fs + 4));
   }
 
   // Their options
@@ -485,8 +498,9 @@ export function drawCourt(ctx, v, th, s) {
       if (r.path.bounceIdx >= 0) {
         const X = v.sx(r.path.landY), Y = v.sy(r.path.landX);
         ctx.fillStyle = th.opp; ctx.beginPath(); ctx.arc(X, Y, 5, 0, Math.PI * 2); ctx.fill();
-        if (coach && v.scale >= 9 && !(answer && s.doubles)) label(ctx, th, `${text} · ${Math.round(r.mph)} mph`, X, Y + (r.path.landX > 0 ? 16 : -16), { size: v.fs, bg: 'rgba(8,20,28,.7)', color: th.onCourt });
+        if (coach && v.scale >= 9 && !(answer && s.doubles)) label(ctx, th, text, X, Y + (r.path.landX > 0 ? 16 : -16), { size: v.fs, bg: 'rgba(8,20,28,.7)', color: th.onCourt });
       }
+      tagOnPath(r.path, 0, bi, r.mph, th.opp, v.fs + 4, true);
     }
     for (const c of an.contacts) {
       if (!coach && c !== an.main) continue;
@@ -521,6 +535,8 @@ export function drawCourt(ctx, v, th, s) {
   }
 
   if (answer && plan) drawPlan(ctx, v, th, plan, s);
+
+  for (const t of speedTags) label(ctx, th, t.text, t.x, t.y, { size: v.fs, color: t.color, bg: 'rgba(8,20,28,.85)' });
 
   // Quiz guess
   if (s.guess) {
