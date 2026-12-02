@@ -12,21 +12,23 @@ is after your own serve: the return must bounce, so the serving team stays back.
 The app has a built-in guide: a welcome on first open, a 1-minute tour of the controls, and a
 legend of every mark on the court. Open any of them from the **?** button.
 
-1. **Pick a moment** along the top: Serve, Return, 3rd-shot drop, Dinking, Speed-up, Lob, Erne,
-   ATP or Reset. Each one sets up the players, the shot, the height and the rules.
-2. **Read the answer** under the court:
-   - a headline in coaching words, for example *Follow your return in* or *Drop and go*;
-   - what you and your partner do: how many steps, and where to land the split step;
-   - a verdict: **Set when they hit**, **On the way in** (normal after a return or a drop) or
-     **Caught short**, with the share of their likely replies you can handle;
-   - who takes the middle (doubles), and how hard you have to move (Walk → Can't).
-3. **Tap a What if** (Deeper, Higher & slower, Drive instead…) to see how one change moves you:
-   *"You get 3 ft closer to the net."* **Undo** puts it back.
-4. **Adjust** anything: drag the players or the yellow target, change the shot (four main ones,
-   the rest under *More shots*), set the height (Low / Medium / High), the levels (2.5–7.5, Pro
-   from 6.0) and each player's hand.
+The screen is built for an 11" tablet in landscape: the court takes most of it.
+
+1. **Pick a moment** in the column on the left: Serve, Return, 3rd-shot drop, Dinking,
+   Speed-up, Lob, Erne, ATP or Reset. Each one sets up the players, the shot, the height and
+   the rules.
+2. **Read the answer** under the court: a headline in coaching words (*Follow your return in*,
+   *Drop and go*…) with a tag (**Set when they hit**, **On the way in** or **Caught short**),
+   one short line each for you and your partner, and how hard you have to move (Walk → Can't).
+3. **Tap a What if** under the moments (Deeper, Higher & slower, Drive instead…). The result
+   shows on the court, e.g. *"You get 2 ft closer to the net"*, with **Undo**.
+4. **Setup** (top bar) slides in the rest: the shot (four main ones, the rest under *More
+   shots*), height over the net (Low / Medium / High), levels for each team (2.5–7.5, Pro from
+   6.0), who hits, and each player's hand. You can also drag the players or the yellow target.
 5. **Play** watches it in slow motion, with the split step landing as they hit. **Quiz** hides
    the answer: tap where you would land your split step, then reveal.
+
+On a phone or a narrow window the moments and what-ifs become rows of buttons above the court.
 
 ### On the court
 
@@ -41,7 +43,8 @@ legend of every mark on the court. Open any of them from the **?** button.
 
 The **Coach view** button adds the detail: the rally steps (1 Incoming → 4 Your move), every
 reply they are likely to hit, where replies land, the side view (contact height and net
-clearance handles), each player's own rating and movement, the rules (Rally / Serve / Return),
+clearance handles), the full-sentence answer, and in Setup each player's own rating and
+movement, the rules (Rally / Serve / Return), the layer switches,
 the "good places to stand" map and "who covers what" for this one ball, and an ambition slider
 for those maps. A dashed diamond marks the best spot for that ball alone, ignoring court position.
 

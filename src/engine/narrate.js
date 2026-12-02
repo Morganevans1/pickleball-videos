@@ -197,3 +197,44 @@ export function middleLine(rule) {
 }
 
 export const SPLIT_TIP = 'Land the split step as they hit: start the hop as they swing, so your feet are down and ready the moment you see where the ball is going.';
+
+// ---------------------------------------------------------------- compact (tablet answer)
+
+/** One short line per player: where to go; the split step always lands as they hit. */
+export function playerShort(p, plan) {
+  const dx = p.home.x - p.start.x;
+  const side = (d) => `${ROUND(Math.abs(d))} ft ${d < 0 ? 'left' : 'right'}`;
+  const atDepth = Math.abs(p.start.y - p.home.y) <= 1.5;
+  const steps = (n) => `${n} step${n === 1 ? '' : 's'}`;
+  if (plan.goal === 'back') {
+    return Math.abs(dx) < 1.5 ? 'Stay just behind the baseline. Split step there.' : `Shift ${side(dx)} along the baseline. Split step there.`;
+  }
+  if (p.made) {
+    if (p.dist < 1.5) return 'Hold your spot. Split step there.';
+    if (atDepth) return `Shift ${side(dx)} with the ball. Split step there.`;
+    return `${steps(p.steps)} to the kitchen line. Split step there.`;
+  }
+  const wide = Math.abs(p.start.x) > COURT.halfW + 0.2;
+  if (p.covered < 1) return `No time: split step where you are, then ${wide ? 'get back into the court' : 'keep moving in'}.`;
+  if (atDepth) return `Shift ${side(p.covered * Math.sign(dx))}, split step, then finish the move.`;
+  const behind = Math.abs(p.split.y) - COURT.kitchen;
+  const where = behind <= 1.5 ? 'just behind the kitchen line' : `${ROUND(behind)} ft behind the kitchen line`;
+  return `${steps(p.steps)}, split step ${where}, then keep moving in.`;
+}
+
+/** One short reason under the answer. */
+export function verdictShort(state, plan, shot) {
+  const pct = Math.round(plan.handle * 100);
+  if (plan.verdict === 'made') {
+    return plan.goal === 'back' ? 'Their return has to bounce, so you can wait for it.' : `Ready for ${pct}% of their likely replies.`;
+  }
+  if (plan.verdict === 'partial') {
+    const wide = plan.players.some((p) => Math.abs(p.start.x) > COURT.halfW + 0.2 && !p.made);
+    if (wide) return state.format === 'doubles' ? 'Your partner covers the middle until you are back in.' : 'Get back into the court on the next ball.';
+    return 'Not all the way in yet, which is normal. Keep moving in after their ball.';
+  }
+  let tip = 'Try a what-if.';
+  if (shot && shot.ok && plan.goal === 'net' && plan.players.some((p) => !p.made) && shot.mph >= 30) tip = 'A slower, higher shot buys time.';
+  else if (state.shotId === 'lob') tip = 'A higher, deeper lob buys time.';
+  return `Only ready for ${pct}% of their replies. ${tip}`;
+}

@@ -151,7 +151,7 @@ function tourStops() {
   const d = doublesNow();
   return [
     { sel: '#situations', title: 'Pick a moment',
-      text: 'Serve, Return, Third-shot drop, Dinking, Speed-up, Lob, Erne, ATP or Reset. Each one sets up the players, the shot and the rules for you.',
+      text: 'Serve, Return, Third-shot drop, Dinking, Speed-up, Lob, Erne, ATP or Reset, down the left. Each one sets up the players, the shot and the rules for you.',
       tip: 'Coach tip: start with the moment your student finds hardest, then use What if to show the fix.' },
     { sel: '#court-wrap', title: 'The court',
       text: d ? 'You are teal, your partner is pale, the opponents are coral. The white arrow is your run, and the yellow ring with two feet is where you land your split step as they hit. Drag anyone, or the yellow target, to change the moment.'
@@ -159,14 +159,12 @@ function tourStops() {
     { sel: '#verdict', title: 'The answer',
       text: 'What to do in plain words, how many steps, how hard you have to move, and whether you are set, on the way in, or caught short when they hit.' },
     { sel: '#whatif', title: 'What if?',
-      text: 'Change one thing (deeper, higher, slower, a drive instead) and see how much closer to the net it gets you. Undo puts it back.',
+      text: 'Change one thing (deeper, higher, slower, a drive instead). The result shows on the court: how much closer to the net it gets you. Undo puts it back.',
       tip: 'Coach tip: ask your student to guess the result before tapping.' },
-    { sel: '#shot-group', title: 'Shot and height',
-      text: 'Choose a different shot, and set how high it clears the net: Low, Medium or High. Higher and slower usually buys you time.' },
-    { sel: '#players-group', title: 'Levels',
-      text: 'Set your team and the other team from 2.5 to 7.5 (Pro from 6.0). Better players move faster and hit more accurately.' },
-    ...(d ? [{ sel: '#hands-group', title: 'Hands',
-      text: 'Set who is right- or left-handed. Fast balls down the middle go to the player crosscourt from the hitter; slow balls go to the forehand.' }] : []),
+    { sel: '#setup-btn', title: 'Setup',
+      text: d ? 'Change the shot, how high it clears the net, both teams’ levels (2.5 to 7.5), who hits, and each player’s hand. Middle balls: fast ones go to the player crosscourt from the hitter, slow ones to the forehand.'
+        : 'Change the shot, how high it clears the net, and both players’ levels (2.5 to 7.5).',
+      tip: 'Coach tip: set the levels to match your student before you start.' },
     { sel: '#play', title: 'Play it',
       text: 'Watch the rally in slow motion: the run, the split step landing as they hit, and their likely reply.' },
     { sel: '#mode', title: 'Quiz',

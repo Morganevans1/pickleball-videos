@@ -14,12 +14,12 @@ import { teamPlan, teamHeat, replyOwners, coverageZones } from './engine/team.js
 import { PRO_RATING, moveAfter } from './engine/ratings.js';
 import {
   shotSummary, opponentSummary, zoneName, doublesOpponentSummary, describeDirection,
-  planTitle, playerLine, verdictLine, middleLine, VERDICT, SPLIT_TIP,
+  planTitle, playerLine, verdictLine, middleLine, VERDICT, playerShort, verdictShort,
 } from './engine/narrate.js';
 import { middleOwner, canGetTo, SPLIT_LEAD } from './engine/plan.js';
 import { SITUATIONS, situationById, situationPatch } from './engine/situations.js';
 import { BALL_R, netHeight } from './engine/physics.js';
-import { readTheme, courtView, sideView, drawCourt, drawSide, posAt } from './render.js';
+import { readTheme, courtView, courtBounds, sideView, drawCourt, drawSide, posAt } from './render.js';
 import { initGuide } from './guide.js';
 
 const STORE_KEY = 'recovery-coach-v2';
@@ -56,7 +56,7 @@ function loadView() {
 let state = loadState();
 const ui = {
   view: loadView(), step: 4, level: 5, mode: 'lesson', guess: null, revealed: false, focus: 0,
-  keepRally: false, whatIf: null,
+  keepRally: false, whatIf: null, drawer: false,
   layers: { heat: true, fan: true, zones: true, split: true },
 };
 let profiles = profilesFor(state);
@@ -68,6 +68,7 @@ let theme = readTheme();
 const court = $('court'), side = $('side');
 const cctx = court.getContext('2d'), sctx = side.getContext('2d');
 let cv = courtView(1, 1), sv = sideView(1, 1, cv, 10);
+let viewBounds = courtBounds();
 
 const doubles = () => isDoubles(state);
 const coach = () => ui.view === 'coach';
@@ -231,7 +232,12 @@ function scene() {
 
 function draw() {
   const [cw, ch] = sizeCanvas(court, cctx);
-  cv = courtView(cw, ch);
+  if (!drag && !anim) {
+    const pts = [state.student, state.opponent, state.target];
+    if (doubles()) pts.push(state.partner, state.opponent2);
+    viewBounds = courtBounds(pts);
+  }
+  cv = courtView(cw, ch, viewBounds);
   const s = scene();
   drawCourt(cctx, cv, theme, s);
   if (coach()) {
@@ -249,6 +255,14 @@ function draw() {
 // ---------------------------------------------------------------- screen text
 
 const pressed = (sel, attr, value) => document.querySelectorAll(sel).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === value)));
+
+function setDrawer(open) {
+  ui.drawer = open;
+  $('app').dataset.drawer = open ? 'open' : 'closed';
+  $('scrim').hidden = !open;
+  $('setup-btn').setAttribute('aria-expanded', String(open));
+  if (open) $('setup-close').focus();
+}
 
 function refresh() {
   const app = $('app');
@@ -329,14 +343,20 @@ function setVerdictBox(kind, icon, labelText, title, lines = {}) {
   $('v-icon').textContent = icon;
   $('v-label').textContent = labelText;
   $('v-title').textContent = title;
-  for (const k of ['you', 'partner', 'why', 'middle']) $(`v-${k}`).textContent = lines[k] || '';
+  for (const k of ['you', 'partner', 'why', 'middle']) {
+    const el = $(`v-${k}`), v = lines[k];
+    el.textContent = '';
+    if (Array.isArray(v)) {
+      el.appendChild(Object.assign(document.createElement('b'), { textContent: v[0] }));
+      el.appendChild(document.createTextNode(v[1]));
+    } else if (v) el.textContent = v;
+  }
 }
 
 function refreshVerdict() {
   const order = ['walk', 'jog', 'shuffle', 'sprint', 'impossible'];
   let paceKey = null, time = '–', steps = '–';
   const hidden = ui.mode === 'predict' && !ui.revealed;
-  $('split-tip').textContent = SPLIT_TIP;
 
   if (shot && !shot.ok) {
     setVerdictBox('exposed', '!', 'Not possible', 'That shot cannot be hit from here', { why: 'Change the height or move the yellow target.' });
@@ -355,12 +375,20 @@ function refreshVerdict() {
     const p = analysis.plan;
     const v = VERDICT[p.verdict];
     const you = p.players[0], mate = p.players[1];
-    setVerdictBox(p.verdict, v.icon, v.label, planTitle(state, p), {
-      you: playerLine(you, p, true),
-      partner: mate ? `Your partner ${playerLine(mate, p, false).replace(/^./, (c) => c.toLowerCase())}` : '',
-      why: verdictLine(state, p, shot),
-      middle: analysis.middle ? middleLine(analysis.middle) : '',
-    });
+    // Simple view: one short line each. Coach view: the full sentences.
+    const lines = coach()
+      ? {
+        you: playerLine(you, p, true),
+        partner: mate ? `Your partner ${playerLine(mate, p, false).replace(/^./, (c) => c.toLowerCase())}` : '',
+        why: verdictLine(state, p, shot),
+        middle: analysis.middle ? middleLine(analysis.middle) : '',
+      }
+      : {
+        you: mate ? ['You', playerShort(you, p)] : playerShort(you, p),
+        partner: mate ? ['Partner', playerShort(mate, p)] : '',
+        why: verdictShort(state, p, shot),
+      };
+    setVerdictBox(p.verdict, v.icon, v.label, planTitle(state, p), lines);
     time = `${p.tc.toFixed(1)} s`;
     steps = String(you.steps);
     paceKey = you.made ? (you.dist < 1.5 ? null : you.pace.level.key) : (you.covered < 1 ? null : 'sprint');
@@ -380,7 +408,7 @@ function refreshWhatIf() {
   const sit = situationById(state.situation);
   const box = $('whatif');
   box.hidden = !sit || (ui.mode === 'predict' && !ui.revealed);
-  if (box.hidden) return;
+  if (box.hidden) { $('whatif-result').hidden = true; return; }
   const wrap = $('whatif-buttons');
   if (wrap.dataset.sit !== sit.id) {
     wrap.dataset.sit = sit.id;
@@ -392,8 +420,9 @@ function refreshWhatIf() {
       wrap.appendChild(b);
     });
   }
+  wrap.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(!!ui.whatIf && ui.whatIf.label === sit.whatIf[Number(b.dataset.i)].label)));
   const res = $('whatif-result');
-  res.hidden = !ui.whatIf;
+  res.hidden = !ui.whatIf || ui.mode === 'predict';
   if (ui.whatIf) $('whatif-text').textContent = ui.whatIf.pending ? `${ui.whatIf.label}: working it out…` : `${ui.whatIf.label}: ${ui.whatIf.text}`;
 }
 
@@ -481,6 +510,7 @@ function predictText(rally) {
 
 function setSituation(id) {
   stopPlay();
+  if (ui.drawer) setDrawer(false);
   state = freshState(state.format, id, keepOf(state));
   ui.whatIf = null; ui.guess = null; ui.revealed = false; ui.keepRally = false; ui.focus = 0;
   recomputeAll();
@@ -524,6 +554,10 @@ function buildControls() {
 
   document.querySelectorAll('#format button').forEach((b) => b.addEventListener('click', () => setFormat(b.dataset.format)));
   $('coach').addEventListener('click', () => setView(coach() ? 'simple' : 'coach'));
+  $('setup-btn').addEventListener('click', () => setDrawer(!ui.drawer));
+  $('setup-close').addEventListener('click', () => { setDrawer(false); $('setup-btn').focus(); });
+  $('scrim').addEventListener('click', () => setDrawer(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.drawer) setDrawer(false); });
   document.querySelectorAll('#hitter button').forEach((b) => b.addEventListener('click', () => {
     if (state.hitter === b.dataset.hitter) return;
     state.hitter = b.dataset.hitter;

@@ -15,12 +15,28 @@ export function readTheme() {
   };
 }
 
-export function courtView(w, h) {
-  // 56 ft long; 31 ft wide so a player outside the sideline (Erne, ATP) stays in view.
-  const scale = Math.min(w / 56, h / 31);
+/**
+ * Area of the court to show: the court itself with a small margin, widened
+ * only as far as needed to keep every player and the target in view.
+ * Symmetric about the net so the court does not jump sideways.
+ */
+export function courtBounds(points = []) {
+  let Y = COURT.halfL + 2.2, X = COURT.halfW + 2.4;
+  for (const p of points) {
+    if (!p) continue;
+    Y = Math.max(Y, Math.abs(p.y) + 2.2);
+    X = Math.max(X, Math.abs(p.x) + 2.6);
+  }
+  return { X, Y };
+}
+
+export function courtView(w, h, bounds = courtBounds()) {
+  const scale = Math.min(w / (2 * bounds.Y), h / (2 * bounds.X));
   const ox = w / 2, oy = h / 2;
   return {
     w, h, scale, ox, oy,
+    // On-court text grows with the court (12–16 px).
+    fs: Math.round(Math.max(12, Math.min(16, scale * 0.72))),
     sx: (y) => ox + y * scale,
     sy: (x) => oy + x * scale,
     toCourt: (px, py) => ({ x: (py - oy) / scale, y: (px - ox) / scale }),
@@ -232,7 +248,7 @@ function drawZones(ctx, v, th, Z, avoid = []) {
     if (owner && Math.hypot(v.sx(owner.y) - X, v.sy(owner.x) - Y) < 80) return;
     for (let tries = 0; tries < 4 && placed.some(([px, py]) => Math.abs(px - X) < 60 && Math.abs(py - Y) < 26); tries++) Y += 24;
     placed.push([X, Y]);
-    label(ctx, th, ZONE_LABELS[k], X, Y, { size: 12, bg: rgba(k === 1 || k === 2 ? '#1d2a10' : '#08141c', 0.72), color: k === 2 ? th.ball : k === 3 ? th.opp : k === 1 ? th.partner : th.you });
+    label(ctx, th, ZONE_LABELS[k], X, Y, { size: v.fs, bg: rgba(k === 1 || k === 2 ? '#1d2a10' : '#08141c', 0.72), color: k === 2 ? th.ball : k === 3 ? th.opp : k === 1 ? th.partner : th.you });
   });
 }
 
@@ -266,7 +282,7 @@ function playerDot(ctx, v, th, x, y, color, text, { ghost = false, r = 0.95, rin
     if (ring) { ctx.strokeStyle = ring; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(X, Y, R - 2.5, 0, Math.PI * 2); ctx.stroke(); }
   }
   ctx.restore();
-  if (text) label(ctx, th, text, X, Y + R + 11, { size: 12, color: th.onCourt, bg: 'rgba(8,20,28,.55)', avoid: false });
+  if (text) label(ctx, th, text, X, Y + R + 11, { size: v.fs, color: th.onCourt, bg: 'rgba(8,20,28,.55)', avoid: false });
 }
 
 function crosshair(ctx, v, th, x, y) {
@@ -322,9 +338,9 @@ function drawPlan(ctx, v, th, plan, s) {
       ctx.beginPath(); ctx.moveTo(X1, Y1); ctx.lineTo(XH, YH); ctx.stroke();
       ctx.restore();
       playerDot(ctx, v, th, p.home.x, p.home.y, color, null, { ghost: true, r: 0.8 });
-      if (!small && strong) {
+      if (!small && strong && s.coach) {
         const text = plan.goal === 'back' ? 'Then: your spot' : 'Then: kitchen line';
-        label(ctx, th, text, XH, YH + (p.home.x < p.start.x ? -1 : 1) * (v.scale + 14), { size: 12, bg: 'rgba(8,20,28,.75)' });
+        label(ctx, th, text, XH, YH + (p.home.x < p.start.x ? -1 : 1) * (v.scale + 14), { size: v.fs, bg: 'rgba(8,20,28,.75)' });
       }
     }
     // The run to the split step.
@@ -343,7 +359,7 @@ function drawPlan(ctx, v, th, plan, s) {
     const R = splitMarker(ctx, v, th, X1, Y1, strong);
     if (!small && strong) {
       // Player names sit below their dots, so the split label goes above.
-      label(ctx, th, 'Split step', X1, Y1 - R - 12, { size: 12, color: th.ball, bg: 'rgba(8,20,28,.8)' });
+      label(ctx, th, 'Split step', X1, Y1 - R - 12, { size: v.fs, color: th.ball, bg: 'rgba(8,20,28,.8)' });
     }
   });
 }
@@ -365,7 +381,7 @@ function drawMiddle(ctx, v, th, rule, plan) {
     : `Middle · fast: ${who(rule.fast)} · slow: ${who(rule.slow)}`;
   // Label the far end of the lane, away from where the action is.
   const ly = plan.goal === 'back' ? -COURT.kitchen - 7 : -COURT.halfL + 4;
-  label(ctx, th, text, v.sx(ly), Y, { size: 12, color: th.ball, bg: 'rgba(8,20,28,.85)' });
+  label(ctx, th, text, v.sx(ly), Y, { size: v.fs, color: th.ball, bg: 'rgba(8,20,28,.85)' });
 }
 
 /**
@@ -383,7 +399,7 @@ export function drawCourt(ctx, v, th, s) {
     else names.push([a ? a.opp : state.opponent, 'Opp']);
     const R = Math.max(9, v.scale * 0.95);
     for (const [p, t] of names) {
-      reserveLabel(ctx, th, t, v.sx(p.y), v.sy(p.x) + R + 11);
+      reserveLabel(ctx, th, t, v.sx(p.y), v.sy(p.x) + R + 11, v.fs);
       placed.push({ x: v.sx(p.y) - R, y: v.sy(p.x) - R, w: 2 * R, h: 2 * R }); // the dot itself
     }
   }
@@ -399,8 +415,10 @@ export function drawCourt(ctx, v, th, s) {
   else if (coach && step >= 3 && rally && layers.zones) drawDensity(ctx, v, th, an.density, answer && layers.heat ? 0.45 : 1);
   drawLines(ctx, v, th);
 
-  label(ctx, th, 'Your side', v.sx(-COURT.halfL) + 8, v.sy(-COURT.halfW) - 12, { align: 'left', size: 12, color: rgba(th.onCourt, 0.7) });
-  label(ctx, th, 'Opponent', v.sx(COURT.halfL) - 8, v.sy(-COURT.halfW) - 12, { align: 'right', size: 12, color: rgba(th.onCourt, 0.7) });
+  if (coach) {
+    label(ctx, th, 'Your side', v.sx(-COURT.halfL) + 8, v.sy(-COURT.halfW) - 12, { align: 'left', size: v.fs, color: rgba(th.onCourt, 0.7) });
+    label(ctx, th, 'Opponent', v.sx(COURT.halfL) - 8, v.sy(-COURT.halfW) - 12, { align: 'right', size: v.fs, color: rgba(th.onCourt, 0.7) });
+  }
 
   if (answer && plan && s.middle) drawMiddle(ctx, v, th, s.middle, plan);
 
@@ -467,7 +485,7 @@ export function drawCourt(ctx, v, th, s) {
       if (r.path.bounceIdx >= 0) {
         const X = v.sx(r.path.landY), Y = v.sy(r.path.landX);
         ctx.fillStyle = th.opp; ctx.beginPath(); ctx.arc(X, Y, 5, 0, Math.PI * 2); ctx.fill();
-        if (v.scale >= 9 && !(answer && s.doubles && coach)) label(ctx, th, `${text} · ${Math.round(r.mph)} mph`, X, Y + (r.path.landX > 0 ? 16 : -16), { size: 12, bg: 'rgba(8,20,28,.7)', color: th.onCourt });
+        if (coach && v.scale >= 9 && !(answer && s.doubles)) label(ctx, th, `${text} · ${Math.round(r.mph)} mph`, X, Y + (r.path.landX > 0 ? 16 : -16), { size: v.fs, bg: 'rgba(8,20,28,.7)', color: th.onCourt });
       }
     }
     for (const c of an.contacts) {
@@ -487,7 +505,7 @@ export function drawCourt(ctx, v, th, s) {
           playerDot(ctx, v, th, bx, by, th.opp, null, { ghost: true, r: 0.8 });
         }
         const txt = `They hit · ${c.t.toFixed(1)} s`;
-        label(ctx, th, txt, X, Y + (c.x < 0 ? -22 : 22), { size: 12, bg: 'rgba(8,20,28,.7)' });
+        label(ctx, th, txt, X, Y + (c.x < 0 ? -22 : 22), { size: v.fs, bg: 'rgba(8,20,28,.7)' });
       }
     }
   }
@@ -499,7 +517,7 @@ export function drawCourt(ctx, v, th, s) {
     ctx.strokeStyle = th.onCourt; ctx.lineWidth = 2; ctx.setLineDash([3, 3]);
     ctx.beginPath(); ctx.moveTo(X, Y - 8); ctx.lineTo(X + 8, Y); ctx.lineTo(X, Y + 8); ctx.lineTo(X - 8, Y); ctx.closePath(); ctx.stroke();
     ctx.restore();
-    label(ctx, th, 'Best for this ball only', X, Y + (b.x < 0 ? -18 : 18), { size: 11, bg: 'rgba(8,20,28,.75)', color: rgba(th.onCourt, 0.9) });
+    label(ctx, th, 'Best for this ball only', X, Y + (b.x < 0 ? -18 : 18), { size: v.fs - 1, bg: 'rgba(8,20,28,.75)', color: rgba(th.onCourt, 0.9) });
   }
 
   if (answer && plan) drawPlan(ctx, v, th, plan, s);
@@ -509,7 +527,7 @@ export function drawCourt(ctx, v, th, s) {
     const X = v.sx(s.guess.y), Y = v.sy(s.guess.x), R = 9;
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5;
     ctx.beginPath(); ctx.moveTo(X - R, Y - R); ctx.lineTo(X + R, Y + R); ctx.moveTo(X + R, Y - R); ctx.lineTo(X - R, Y + R); ctx.stroke();
-    label(ctx, th, 'Your guess', X, Y - 20, { size: 12, bg: 'rgba(8,20,28,.75)' });
+    label(ctx, th, 'Your guess', X, Y - 20, { size: v.fs, bg: 'rgba(8,20,28,.75)' });
   }
 
   // Players and handles
@@ -540,7 +558,7 @@ export function drawCourt(ctx, v, th, s) {
       ctx.strokeStyle = rgba(th.ball, anim.splitFlash); ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(X, Y, Math.max(9, v.scale * 0.95) + 10 + (1 - anim.splitFlash) * 14, 0, Math.PI * 2); ctx.stroke();
     }
-    if (anim.splitText) label(ctx, th, 'Split step lands', v.sx(youPos.y), v.sy(youPos.x) - v.scale - 26, { size: 13, color: th.ball, bg: 'rgba(8,20,28,.85)' });
+    if (anim.splitText) label(ctx, th, 'Split step lands', v.sx(youPos.y), v.sy(youPos.x) - v.scale - 26, { size: v.fs + 1, color: th.ball, bg: 'rgba(8,20,28,.85)' });
   }
   if (step >= 2 && !anim) crosshair(ctx, v, th, state.target.x, state.target.y);
   if (anim && anim.ball) ball(ctx, v, th, anim.ball);
