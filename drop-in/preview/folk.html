@@ -1,0 +1,43 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Drop In: the people</title>
+<style>
+  @font-face { font-family: 'Jost'; font-weight: 600; src: url(../../bounce-machine/assets/fonts/jost-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Jost'; font-weight: 700; src: url(../../bounce-machine/assets/fonts/jost-latin-700-normal.woff2) format('woff2'); }
+  html, body { margin: 0; background: #F3EFE6; }
+</style></head>
+<body><canvas id="c" width="2400" height="1560"></canvas>
+<script type="module">
+import { drawPerson, CROWD, POSE, blend, loadArt } from '../src/folk.js';
+const c = document.getElementById('c'), g = c.getContext('2d');
+await document.fonts.load('700 40px Jost'); await document.fonts.load('600 40px Jost');
+const art = await loadArt('../../bounce-machine/assets/bounce-mark.png');
+const BINS = ['JUNIORS', 'CLINICS', 'OPEN PLAY', 'LEAGUES', 'LESSONS', 'EVENTS'];
+function person(x, y, k, p, P) { g.save(); g.setTransform(k, 0, 0, -k, x, y); drawPerson(g, p.s, P, art); g.restore(); }
+function ground(x, y, w) { g.fillStyle = 'rgba(22,35,58,0.10)'; g.beginPath(); g.ellipse(x, y + 4, w, 10, 0, 0, 7); g.fill(); }
+// row 1: everyone, grouped by program
+g.fillStyle = '#16233A'; g.font = '700 34px Jost'; g.fillText('DROP IN — the people (flat illustration)', 40, 56);
+const k1 = 205, y1 = 560, gw = 2400 / 6;
+BINS.forEach((b, i) => {
+  const grp = CROWD.filter(p => p.bin === i).sort((a, b) => a.row - b.row);
+  const cx = gw * i + gw / 2;
+  g.fillStyle = '#0B1728'; g.beginPath(); g.roundRect(cx - 110, 86, 220, 46, 12); g.fill();
+  g.fillStyle = '#FFFFFF'; g.font = '700 24px Jost'; g.textAlign = 'center'; g.fillText(b, cx, 118);
+  grp.forEach(p => {
+    const x = cx + p.x * 0.074 * k1 * 0.86, y = y1 + p.row * 60, k = k1 * (p.row ? 1.08 : 1);
+    ground(x, y, 46);
+    const P = blend(POSE.stand, {}, 0); person(x, y, k, p, P);
+  });
+  g.fillStyle = '#16233A'; g.font = '600 19px Jost'; g.textAlign = 'center';
+  g.fillText(grp.map(p => p.name).join(' · '), cx, y1 + 112);
+});
+// row 2: poses, bigger
+g.textAlign = 'left'; g.fillStyle = '#16233A'; g.font = '700 30px Jost'; g.fillText('Poses for the spot (each is animated, these are single frames)', 40, 720);
+const by = 1490, k2 = 360;
+const poses = [['Tasha', POSE.cheer, 'cheer (ball lands in her bin)'], ['Kenji', POSE.pump, 'fist pump'], ['Coach Ray', POSE.clap, 'clap'], ['Mia', POSE.point, 'pointing at the board'], ['Gloria', POSE.cheer, 'trophy (EVENTS)'], ['Walt', POSE.ready, 'ready / watching']];
+poses.forEach(([n, P, label], i) => {
+  const p = CROWD.find(q => q.name === n), x = 220 + i * 395;
+  ground(x, by - (P.jump || 0) * 0, 70); person(x, by, k2 * (p.s.kid ? 1.1 : 1), p, P);
+  g.fillStyle = '#16233A'; g.font = '600 22px Jost'; g.textAlign = 'center'; g.fillText(label, x, by + 44);
+});
+window.done = true;
+</script></body></html>

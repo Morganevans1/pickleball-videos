@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as L from './layout.mjs';
 import * as A from './art.js';
 import { corrugated, roofMetal, stone, grass, skyGradient, floorNoise, loadImage, rng } from '../../bounce-machine/src/textures.js';
-import { makePerson, setPose, POSES, blendPose, CAST, SKIN } from '../../bounce-machine/src/people.js';
+import { drawPerson, CROWD, POSE, blend, mirrorPose, loadArt } from './folk.js';
 
 const WIDTH = 1080, HEIGHT = 1920, FOV = 30, ASPECT = WIDTH / HEIGHT;
 const glc = document.getElementById('gl'), ovc = document.getElementById('ov'), ov = ovc.getContext('2d');
@@ -20,10 +20,10 @@ const scene = new THREE.Scene();
 scene.background = skyGradient();
 const camera = new THREE.PerspectiveCamera(FOV, ASPECT, 1, 4000);
 const GROUND = -28;                                   // ground level (2.07 m below the bins)
-const PERSON_SCALE = 1 / L.UNIT_M;
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const lerp = (a, b, k) => a + (b - a) * k;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const CW = 64, CH = 40, CPX = 44, FOOT_PAD = 1.2;     // people canvas: width/height in units, pixels per unit, room under the feet
 
 // ------------------------------------------------------------------ light
 scene.add(new THREE.HemisphereLight('#E9F1FF', '#9C8A70', 1.15));
@@ -150,18 +150,25 @@ async function build() {
   halo.renderOrder = 7; scene.add(halo);
   const R2 = rng(99), baseQ = Array.from({ length: N }, () => new THREE.Quaternion().setFromEuler(new THREE.Euler(R2() * 6.3, R2() * 6.3, R2() * 6.3)));
 
-  // ---------------------------------------------------------------- the people under the bins
-  const cast = [
-    { skin: SKIN[2], hair: '#15110E', hairStyle: 'cap', shirt: '#11ACDB', bottom: '#1A2030', legs: 'shorts', shoe: '#FFFFFF', paddle: '#F0657A', h: 0.72, build: 0.9 }, // juniors
-    { skin: SKIN[3], hair: '#15110E', hairStyle: 'visor', shirt: '#0B1728', bottom: '#3A3F47', legs: 'shorts', shoe: '#FFFFFF', paddle: '#11ACDB', h: 1.04 },           // clinic coach
-    CAST.tasha, CAST.kenji, CAST.marge, CAST.walt,
-  ];
-  const people = cast.map((spec, i) => {
-    const p = makePerson(spec); p.scale.setScalar(PERSON_SCALE);
-    p.position.set(L.binCenter(i) + (i < 3 ? 0.6 : -0.6), GROUND, 8.5); p.rotation.y = (i - 2.5) * -0.05;
-    scene.add(p); return p;
+  // ---------------------------------------------------------------- the people: flat illustrated standees in two rows,
+  // redrawn into a canvas every frame (see folk.js) and casting real shadows on the plinth through an alpha-tested depth pass
+  const art = await loadArt('../bounce-machine/assets/bounce-mark.png');
+  const contact = A.glowSprite('rgba(10,16,28,0.55)', 'rgba(10,16,28,0.25)');
+  const crowd = [{ row: 0, z: 7.0 }, { row: 1, z: 10.6 }].map(r => {
+    const cv = document.createElement('canvas'); cv.width = Math.round(CW * CPX); cv.height = Math.round(CH * CPX);
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshBasicMaterial({ map: tx, transparent: true, alphaTest: 0.02 }));
+    mesh.position.set(0, GROUND - FOOT_PAD + CH / 2, r.z); mesh.castShadow = true;
+    mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tx, alphaTest: 0.5 });
+    scene.add(mesh);
+    const people = CROWD.map((p, i) => ({ ...p, i })).filter(p => p.row === r.row).map(p => {
+      const sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: contact, transparent: true, depthWrite: false, opacity: 0.5 }));
+      sh.rotation.x = -Math.PI / 2; sh.position.set(L.binCenter(p.bin) + p.x, GROUND + 0.04, r.z + 0.3); sh.scale.set(p.s.kid ? 6 : 8, 2.6, 1); scene.add(sh);
+      return { ...p, wx: L.binCenter(p.bin) + p.x, shadow: sh };
+    });
+    return { ...r, cv, g: cv.getContext('2d'), tx, mesh, people, box: new THREE.Box3().setFromObject(mesh) };
   });
-  G = { pegs, pegGlow, PEGS, balls, hero, halo, baseQ, sign, signFace, holeLight, ring, people };
+  G = { pegs, pegGlow, PEGS, balls, hero, halo, baseQ, sign, signFace, holeLight, ring, crowd, art };
 }
 
 // ------------------------------------------------------------------ data
@@ -238,8 +245,58 @@ function placeCamera(c) {
 // ------------------------------------------------------------------ frame
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _qz = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _c = new THREE.Color();
 const Z = new THREE.Vector3(0, 0, 1), ZERO = new THREE.Vector3(0, 0, 0);
-const CHEER = { ...POSES.celebrate, rSh: [24, 148], rEl: 14, lSh: [24, 148], lEl: 14, lean: -4 };
-const CHEER2 = { ...CHEER, rSh: [30, 122], rEl: 40, lSh: [30, 122], lEl: 40 };
+// ------------------------------------------------------------------ the people
+// each person has a celebration pair they alternate between; they watch the board, lean in as a ball comes down to
+// their bin, celebrate when it lands, and everyone jumps on the beat after the drop
+const MOVES = [['cheer', 'pump'], ['pump', 'cheer'], ['clap', 'cheer'], ['cheer', 'clap'], ['point', 'cheer']];
+function crowdPose(p, t) {
+  const i = p.i, ph = i * 1.71, since = t - L.T_DROP;
+  const idle = {
+    lean: 1.6 * Math.sin(t * 1.15 + ph), head: 3 * Math.sin(t * 0.8 + ph * 1.3), shift: 0.006 * Math.sin(t * 1.15 + ph),
+    arms: { [-1]: { s: 9 + 3 * Math.sin(t * 1.3 + ph), e: -8 }, [1]: { s: 12 + 3 * Math.sin(t * 1.2 + ph + 1), e: -14 } }, face: { look: 1 },
+  };
+  let e = 0, ant = 0;
+  for (const tl of DATA.binLand[p.bin]) {
+    const d = t - tl, tau = tl < 7 ? 2.2 : 0.8;            // the first ball's people stay up for the long OPEN PLAY hold
+    if (d < -0.9) break;
+    if (d < 0) ant = Math.max(ant, smooth(-0.9, -0.15, d));
+    else if (d < 5) e += Math.exp(-d / tau);
+  }
+  e = Math.min(1, e);
+  const [m1, m2] = MOVES[i % MOVES.length], flip = P => (p.s.hand === -1 ? mirrorPose(P) : P);
+  let P = blend(idle, flip(POSE.ready), ant * (1 - e));
+  if (e > 0) {
+    const alt = 0.5 + 0.5 * Math.cos(Math.PI * ((t / L.BEAT + i * 0.37) % 2));
+    const C = blend(flip(POSE[m1]), flip(POSE[m2]), alt * 0.6);
+    P = blend(P, C, smooth(0, 0.85, e));
+    P.jump = (P.jump || 0) * 0.4 + 0.075 * e * Math.abs(Math.sin(Math.PI * (t / L.BEAT) + i));
+  }
+  if (since >= 0) {
+    const alt = 0.5 + 0.5 * Math.cos(Math.PI * ((since / L.BEAT + i * 0.13) % 2));
+    const C = blend(flip(POSE[m1]), flip(POSE[m2]), alt);
+    P = blend(P, C, smooth(0, 0.3, since));
+    P.jump = 0.1 * Math.abs(Math.sin(Math.PI * since / L.BEAT + i * 0.2)) * smooth(0, 0.3, since);
+  }
+  return P;
+}
+const _frustum = new THREE.Frustum(), _pm = new THREE.Matrix4();
+function drawCrowd(t) {
+  camera.updateMatrixWorld();
+  _frustum.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const k = CPX / L.UNIT_M;                                   // canvas pixels per metre
+  for (const row of G.crowd) {
+    const poses = row.people.map(p => crowdPose(p, t));
+    row.people.forEach((p, j) => { const up = (poses[j].jump || 0); p.shadow.material.opacity = 0.5 * (1 - Math.min(0.6, up * 5)); p.shadow.scale.x = (p.s.kid ? 6 : 8) * (1 - up * 2); });
+    if (!_frustum.intersectsBox(row.box)) continue;           // off screen: skip the redraw
+    const { g, cv } = row;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+    row.people.forEach((p, j) => {
+      g.setTransform(k, 0, 0, -k, (p.wx + CW / 2) * CPX, (CH - FOOT_PAD) * CPX);
+      drawPerson(g, p.s, poses[j], G.art);
+    });
+    row.tx.needsUpdate = true;
+  }
+}
 const SKYC = new THREE.Color('#11ACDB'), WHITE = new THREE.Color('#FFFFFF'), GOLDC = new THREE.Color('#D4B25A');
 function update(f) {
   const t = f / L.FPS, { meta } = DATA, HERO = meta.ids.hero;
@@ -295,22 +352,7 @@ function update(f) {
   G.hero.material.emissiveIntensity = since >= 0 ? 0.25 + 0.6 * Math.exp(-since / 0.4) : 0.08;
   G.ring.material.opacity = since >= 0 && since < 0.9 ? Math.pow(1 - since / 0.9, 1.5) : 0;
   G.ring.scale.setScalar(1.3 + 9 * (1 - Math.pow(1 - Math.min(1, since / 0.9), 3)));
-  // people: excited when balls land in their bin; everybody goes up on the drop and bounces to the beat
-  G.people.forEach((p, i) => {
-    let e = 0;
-    for (const tl of DATA.binLand[i]) { const d = t - tl; if (d < 0) break; if (d < 2.5) e += Math.exp(-d / 0.7); }
-    e = Math.min(1, e * 0.9);
-    const sway = Math.sin(t * 2.1 + i * 1.7) * 2;
-    let P = blendPose({ ...POSES.stand, lean: POSES.stand.lean + sway }, CHEER, smooth(0, 1, e));
-    let air = 0;
-    if (since >= 0) {
-      const ph = (since / L.BEAT + i * 0.13) % 2;
-      P = blendPose(CHEER, CHEER2, 0.5 + 0.5 * Math.cos(Math.PI * ph));
-      air = 0.07 * Math.abs(Math.sin(Math.PI * since / L.BEAT)) * smooth(0, 0.3, since);
-    } else air = 0.04 * e * Math.abs(Math.sin(t * 9 + i));
-    setPose(p, P, { air });
-    p.userData.rig.head.rotation.x = -0.25;                 // looking up at the board
-  });
+  drawCrowd(t);
   renderer.render(scene, camera);
   drawOverlay(t);
 }
@@ -351,15 +393,12 @@ function drawOverlay(t) {
   if (e > 0) {
     ov.save(); ov.globalAlpha = e; ov.textBaseline = 'middle';
     const y = 412 + (1 - e) * 16, h = 92;
-    ov.font = '600 44px Jost'; const w1 = ov.measureText('bouncepb.com').width;
-    ov.font = '600 25px Jost'; const w2 = ov.measureText('MALVERN, PA').width + 4 * 10;
-    const w = w1 + w2 + 46 + 84, x0 = WIDTH / 2 - w / 2;
+    ov.font = '600 46px Jost'; const w1 = ov.measureText('bouncepb.com').width;
+    const w = w1 + 96, x0 = WIDTH / 2 - w / 2;
     ov.shadowColor = 'rgba(0,0,0,0.35)'; ov.shadowBlur = 26; ov.shadowOffsetY = 5;
     ov.fillStyle = '#0B1728'; ov.beginPath(); ov.roundRect(x0, y - h / 2, w, h, h / 2); ov.fill();
     ov.shadowColor = 'transparent'; ov.strokeStyle = '#C9A84C'; ov.lineWidth = 3; ov.beginPath(); ov.roundRect(x0 + 6, y - h / 2 + 6, w - 12, h - 12, h / 2 - 6); ov.stroke();
-    ov.textAlign = 'left'; ov.fillStyle = '#FFFFFF'; ov.font = '600 44px Jost'; ov.fillText('bouncepb.com', x0 + 42, y + 2);
-    ov.fillStyle = '#C9A84C'; ov.fillRect(x0 + 42 + w1 + 22, y - 18, 2, 36);
-    ov.font = '600 25px Jost'; ov.letterSpacing = '4px'; ov.fillText('MALVERN, PA', x0 + 42 + w1 + 46, y + 2);
+    ov.textAlign = 'center'; ov.fillStyle = '#FFFFFF'; ov.fillText('bouncepb.com', WIDTH / 2, y + 2);
     ov.restore();
   }
 }

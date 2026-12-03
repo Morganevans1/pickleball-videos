@@ -14,7 +14,7 @@ The front of **Bounce Pickleball Malvern** becomes a giant pegboard. One ball dr
 | 0:14 | A 480-ball flood fills all six bins. |
 | 0:17.6 | The sky-blue hero ball enters. Caption: *Wherever you land…* |
 | 0:22.15 | On beat 48, the music's lift, the hero drops into the B. The sign flashes, light ripples across the pegs on every beat, and everyone cheers. |
-| 0:22.6 | *…you'll find your people.* bouncepb.com and MALVERN, PA appear at 0:25. |
+| 0:22.6 | *…you'll find your people.* bouncepb.com appears under it at 0:25, above the BOUNCE PICKLEBALL sign. |
 
 All type stays inside Instagram's safe zones: it is readable in the 4:5 feed crop (y 285–1635) and clear of the Reels caption and button area.
 
