@@ -232,18 +232,38 @@ function neck(g, s, M, J) {
   line(g, [base, add(top, { x: base.x - top.x, y: base.y - top.y }, 0.55)], w * 1.7, shade(s.skin, -0.16), 'butt');
 }
 
-function paddle(g, s, M, arm, sgn) {
-  const k = M.kid ? 0.88 : 1, ax = rot(arm.df, sgn * 14 * D2R), ang = Math.atan2(ax.y, ax.x) - Math.PI / 2;
-  withXf(g, arm.W, ang, () => {
-    const hl = 0.115 * k, hw = 0.017 * k, fw = 0.098 * k, fl = 0.25 * k, y0 = hl - 0.03 * k;
-    shape(g, c => c.roundRect(-hw, -0.03 * k, hw * 2, hl, hw * 0.6), '#1C2129');
-    g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 0.004; for (let y = -0.01; y < hl - 0.04; y += 0.018) { g.beginPath(); g.moveTo(-hw, y * k); g.lineTo(hw, y * k + 0.01 * k); g.stroke(); }
-    shape(g, c => c.roundRect(-fw, y0, fw * 2, fl, [fw * 0.5, fw * 0.5, fw * 0.95, fw * 0.95]), s.paddle);
-    g.save(); g.beginPath(); g.roundRect(-fw, y0, fw * 2, fl, [fw * 0.5, fw * 0.5, fw * 0.95, fw * 0.95]); g.clip();
-    g.fillStyle = s.paddleArt ?? 'rgba(255,255,255,0.28)'; g.beginPath(); g.moveTo(-fw, y0 + fl * 0.35); g.lineTo(fw, y0 + fl * 0.62); g.lineTo(fw, y0 + fl * 0.74); g.lineTo(-fw, y0 + fl * 0.47); g.fill();
+// A pickleball paddle at real proportions: 16.5" (0.42 m) overall, 7.5" (0.19 m) wide, a ~5.3" grip held near
+// the butt so the throat and the top of the grip show above the fist. Local y runs along the paddle from the hand.
+function paddle(g, s, M, arm, sgn, hc) {
+  const k = M.kid ? 0.86 : 1, ax = rot(arm.df, sgn * 14 * D2R), ang = Math.atan2(ax.y, ax.x) - Math.PI / 2;
+  const gw = 0.0168, butt = -0.056, gripTop = 0.098, fb = 0.124, ft = butt + 0.42, fw = 0.091, rt = 0.046, rb = 0.02;
+  const dark = s.paddle === '#15181D' ? '#4A5260' : '#161A21', LW0 = LW;
+  withXf(g, hc, ang, () => {
+    g.scale(k, k); LW = LW0 / k;
+    // grip + throat: the handle flares into a short neck under the face
+    shape(g, c => {
+      c.moveTo(-gw, butt + 0.004); c.lineTo(-gw, gripTop);
+      c.bezierCurveTo(-gw, fb - 0.02, -0.03, fb - 0.004, -0.058, fb + 0.004); c.lineTo(0.058, fb + 0.004);
+      c.bezierCurveTo(0.03, fb - 0.004, gw, fb - 0.02, gw, gripTop); c.lineTo(gw, butt + 0.004); c.closePath();
+    }, '#1E232B');
+    g.save(); g.beginPath(); g.rect(-gw, butt, gw * 2, gripTop - butt); g.clip();        // overgrip wrap
+    g.strokeStyle = s.grip ?? 'rgba(255,255,255,0.22)'; g.lineWidth = 0.0035;
+    for (let y = butt; y < gripTop; y += 0.014) { g.beginPath(); g.moveTo(-gw, y); g.lineTo(gw, y + 0.009); g.stroke(); }
     g.restore();
-    g.strokeStyle = shade(s.paddle === '#15181D' ? '#3A4250' : s.paddle, -0.4); g.lineWidth = 0.011 * k;
-    g.beginPath(); g.roundRect(-fw + 0.006 * k, y0 + 0.006 * k, fw * 2 - 0.012 * k, fl - 0.012 * k, [fw * 0.46, fw * 0.46, fw * 0.9, fw * 0.9]); g.stroke();
+    shape(g, c => c.roundRect(-gw * 1.3, butt - 0.006, gw * 2.6, 0.017, 0.007), '#0F1318');   // butt cap
+    // face, edge guard, graphics
+    const face = c => c.roundRect(-fw, fb, fw * 2, ft - fb, [rb, rb, rt, rt]);
+    shape(g, face, s.paddle);
+    g.save(); g.beginPath(); face(g); g.clip();
+    g.fillStyle = s.paddleArt ?? 'rgba(255,255,255,0.28)';
+    g.beginPath(); g.moveTo(-fw, fb + 0.07); g.lineTo(fw, fb + 0.15); g.lineTo(fw, fb + 0.185); g.lineTo(-fw, fb + 0.105); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.14)'; g.fillRect(-fw, ft - 0.05, fw * 0.55, 0.05);           // soft sheen near the tip
+    g.fillStyle = 'rgba(0,0,0,0.10)'; g.fillRect(-fw, fb, fw * 2, 0.035);                          // throat shadow
+    g.restore();
+    g.strokeStyle = dark; g.lineWidth = 0.011;
+    g.beginPath(); g.roundRect(-fw + 0.0055, fb + 0.0055, fw * 2 - 0.011, ft - fb - 0.011, [rb - 0.005, rb - 0.005, rt - 0.005, rt - 0.005]); g.stroke();
+    shape(g, c => c.roundRect(-0.03, fb + 0.012, 0.06, 0.018, 0.009), dark, false);              // throat badge
+    LW = LW0;
   });
 }
 
@@ -279,10 +299,11 @@ function arms(g, s, M, J, P) {
       const n = { x: -a.du.y, y: a.du.x };
       g.strokeStyle = INK; g.lineWidth = 2 * LW; g.beginPath(); g.moveTo(end.x - n.x * w / 2, end.y - n.y * w / 2); g.lineTo(end.x + n.x * w / 2, end.y + n.y * w / 2); g.stroke();
     }
-    if (sgn === hand && s.paddle) paddle(g, s, M, a, sgn);
+    const hc = { x: a.W.x + a.df.x * M.handR * 0.4, y: a.W.y + a.df.y * M.handR * 0.4 };
+    if (sgn === hand && s.paddle) paddle(g, s, M, a, sgn, hc);
     if (sgn === hand && s.prop === 'trophy') trophy(g, M, a);
     if (sgn === -hand && s.ball) ell(g, a.W.x + a.df.x * 0.03, a.W.y + a.df.y * 0.03, 0.037, 0.037, '#D9E64A', true);
-    ell(g, a.W.x + a.df.x * M.handR * 0.4, a.W.y + a.df.y * M.handR * 0.4, M.handR, M.handR * 1.08, s.skin, true, Math.atan2(a.df.y, a.df.x));
+    ell(g, hc.x, hc.y, M.handR * 0.92, M.handR * 1.04, s.skin, true, Math.atan2(a.df.y, a.df.x));
   }
 }
 

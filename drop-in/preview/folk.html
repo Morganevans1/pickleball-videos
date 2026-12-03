@@ -31,8 +31,8 @@ BINS.forEach((b, i) => {
   g.fillText(grp.map(p => p.name).join(' · '), cx, y1 + 112);
 });
 // row 2: poses, bigger
-g.textAlign = 'left'; g.fillStyle = '#16233A'; g.font = '700 30px Jost'; g.fillText('Poses for the spot (each is animated, these are single frames)', 40, 720);
-const by = 1490, k2 = 360;
+g.textAlign = 'left'; g.fillStyle = '#16233A'; g.font = '700 30px Jost'; g.fillText('Poses for the spot (each is animated, these are single frames)', 40, 738);
+const by = 1505, k2 = 318;
 const poses = [['Tasha', POSE.cheer, 'cheer (ball lands in her bin)'], ['Kenji', POSE.pump, 'fist pump'], ['Coach Ray', POSE.clap, 'clap'], ['Mia', POSE.point, 'pointing at the board'], ['Gloria', POSE.cheer, 'trophy (EVENTS)'], ['Walt', POSE.ready, 'ready / watching']];
 poses.forEach(([n, P, label], i) => {
   const p = CROWD.find(q => q.name === n), x = 220 + i * 395;
