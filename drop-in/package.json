@@ -1,0 +1,10 @@
+{
+  "name": "drop-in",
+  "private": true,
+  "description": "Bounce Pickleball Malvern - 'Drop In' :30 (9:16), real Rapier physics rendered in three.js",
+  "type": "commonjs",
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "three": "0.170.0"
+  }
+}

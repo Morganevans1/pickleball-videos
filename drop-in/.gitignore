@@ -1,0 +1,5 @@
+node_modules/
+out/
+data/
+assets/music/
+__pycache__/
