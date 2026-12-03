@@ -27,6 +27,29 @@ export const T_DROP = beat(48);        // the music lifts: the last ball lands i
 export const DUR = 30;
 export const FPS = 30;
 
+// Bullet time just before the drop: the simulation eases to a stop, holds while the camera circles the sign, and eases
+// back in. The bake and everything it drives run on the content clock; the music, captions and camera run on video time.
+export const FREEZE = { a: 20.05, b: 20.35, c: 21.35, d: 21.6 };
+export const LAG = (FREEZE.b - FREEZE.a) / 2 + (FREEZE.c - FREEZE.b) + (FREEZE.d - FREEZE.c) / 2;
+export const T_HERO = T_DROP - LAG;            // content time at which the hero must land so it lands on the beat
+// content time at video time t: the integral of a speed that smoothsteps 1 -> 0 over [a,b] and 0 -> 1 over [c,d]
+export function content(t) {
+  const { a, b, c, d } = FREEZE;
+  if (t <= a) return t;
+  if (t < b) { const X = (t - a) / (b - a); return a + (b - a) * (X - X ** 3 + X ** 4 / 2); }
+  if (t <= c) return a + (b - a) / 2;
+  if (t < d) { const X = (t - c) / (d - c); return a + (b - a) / 2 + (d - c) * (X ** 3 - X ** 4 / 2); }
+  return t - LAG;
+}
+// video time at which content time u happens (content() is monotonic; the hold maps to its first instant)
+export function video(u) {
+  if (u <= FREEZE.a) return u;
+  if (u >= FREEZE.d - LAG) return u + LAG;
+  let lo = FREEZE.a, hi = FREEZE.d;
+  for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (content(m) < u) lo = m; else hi = m; }
+  return hi;
+}
+
 // The BOUNCE sign hangs in front of the board (z = SIGN.z). Its "B" has the ball cut right through it.
 // Logo art: bounce-logo.png, opaque bbox [42,38]-[1921,613] px; the ball in the B is centred at (305,124), r ~ 56 px.
 export const LOGO = { bbox: [42, 38, 1921, 613], ball: [305, 124], holePx: 57, size: [1962, 661] };

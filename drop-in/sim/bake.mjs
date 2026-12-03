@@ -161,8 +161,8 @@ for (let i = 1; i < 20000 && !hero; i++) {
   });
   if (!land || settled <= HZ * 0.3) continue;
   tried.cup++;
-  const F = land.step / HZ, spawnStep = S(L.T_DROP) - land.step, spawnT = spawnStep / HZ;
-  if (hits < 9 || spawnT < L.beat(38) || spawnT > L.beat(42)) { tried.timing++; continue; }
+  const F = land.step / HZ, spawnStep = S(L.T_HERO) - land.step, spawnT = spawnStep / HZ;
+  if (hits < 9 || spawnT < 15.4 || spawnT > 17.6) { tried.timing++; continue; }
   // the frames this path covers in the final cut (path[k] is the state k frames after spawn)
   const fOff = spawnStep / SPF;
   const pathAtFrames = [];
@@ -175,7 +175,7 @@ for (let i = 1; i < 20000 && !hero; i++) {
     const ev = R.events.find(e => e.ball === HERO_ID && e.kind === 'cup' && e.part === 'floor');
     const o = ((FRAMES - 1) * R.N + HERO_ID) * 3;
     if (!ev || Math.hypot(R.pos[o] - L.HOLE.x, R.pos[o + 1] - L.HOLE.y) > 0.08) break;
-    const err = S(L.T_DROP) - ev.step;
+    const err = S(L.T_HERO) - ev.step;
     log(`  hero candidate ${i}: spawn step ${step} lands ${ev.t.toFixed(4)}s (off by ${err} steps)`);
     if (Math.abs(err) <= 1) { R1 = R; heroLand = ev; hero = { x, vx, F: (ev.step - step) / HZ, hits, spawnStep: step, spawnT: step / HZ, tries: i }; break; }
     step += err;
@@ -203,7 +203,7 @@ const soloLand = R1.events.find(e => e.ball === 0 && e.kind === 'floor');
 { const lb = {}; for (const e of R1.events) if (e.ball >= 1 && e.ball <= 10 && !(e.ball in lb) && e.y < L.BIN_TOP - 0.5 && (e.kind === 'floor' || e.kind === 'ball')) lb[e.ball] = L.binOf(e.x);
   const c = [0, 0, 0, 0, 0, 0]; for (let id = 0; id < HERO_ID; id++) { const o = ((FRAMES - 1) * R1.N + id) * 3; c[L.binOf(R1.pos[o])] += R1.pos[o + 1] < L.BIN_TOP ? 1 : 0; }
   log('final run: ten bins', Object.values(lb).join(''), ' bin counts', c.join(' ')); }
-log(`checks ok: hero lands ${heroLand.t.toFixed(4)}s (drop ${L.T_DROP.toFixed(4)}), solo lands ${soloLand.t.toFixed(3)}s in ${L.BINS[L.binOf(soloLand.x)]}`);
+log(`checks ok: hero lands ${heroLand.t.toFixed(4)}s content (target ${L.T_HERO.toFixed(4)}, video ${L.video(heroLand.t).toFixed(4)} vs drop ${L.T_DROP.toFixed(4)}), solo lands ${soloLand.t.toFixed(3)}s in ${L.BINS[L.binOf(soloLand.x)]}`);
 
 // ------------------------------------------------------------------ write
 fs.mkdirSync(OUT, { recursive: true });
@@ -216,6 +216,7 @@ const meta = {
   fps: L.FPS, frames: FRAMES, balls: R1.N, hz: HZ, g: P.PHYS.g, ids: { solo: 0, ten: [1, 10], flood: [11, 10 + NF], hero: HERO_ID },
   spawnT: Object.fromEntries([...spawns, heroSpawn].map(s => [s.id, +(s.step / HZ).toFixed(4)])),
   solo, ten: { seed: ten.seed, bins: ten.bins }, flood: { seed: flood.seed, counts: flood.counts }, hero: { ...hero, landT: heroLand.t },
+  freeze: L.FREEZE, lag: L.LAG, tHero: L.T_HERO,
   landings, kinds: Array.from({ length: R1.N }, (_, id) => kindOf(id)),
 };
 fs.writeFileSync(path.join(OUT, 'sim.json'), JSON.stringify(meta));

@@ -12,6 +12,9 @@ Contacts come from data/events.json ([t, kind, ball, index, x, y, speed] for eve
   the ten          the same, quieter
   the flood        a density-limited rattle of pocks over a soft bed
   the hero         glassy bells, then the drop: sub hit, shimmer chord, the crowd
+Event times are on the bake's content clock, which stands still for the bullet-time freeze (20.05-21.6 s);
+they are mapped to video time here, and the freeze gets its own sounds (time-stop sweep, held glass chord,
+muffled record, suck-back into the resume).
 Synth building blocks are shared with ../find-your-bounce. Output: 48 kHz stereo float WAV, unnormalised
 (build.sh sets the loudness).
 """
@@ -33,7 +36,8 @@ A.N = N = int(SR * DUR)
 tt, filt, declick = A.tt, A.filt, A.declick
 L = json.loads(subprocess.check_output(['node', '--input-type=module', '-e',
     "import * as L from './src/layout.mjs'; process.stdout.write(JSON.stringify("
-    "{ROW0: L.ROW0, ROW_DY: L.ROW_DY, NROWS: L.NROWS, HALF_W: L.HALF_W, T_DROP: L.T_DROP, BEAT: L.BEAT, T_KICK: L.T_KICK}))"], cwd=HERE))
+    "{ROW0: L.ROW0, ROW_DY: L.ROW_DY, NROWS: L.NROWS, HALF_W: L.HALF_W, T_DROP: L.T_DROP, BEAT: L.BEAT, T_KICK: L.T_KICK,"
+    " FREEZE: L.FREEZE, LAG: L.LAG}))"], cwd=HERE))
 META = json.load(open(HERE / 'data' / 'sim.json'))
 EV = json.load(open(HERE / 'data' / 'events.json'))
 IDS = META['ids']
@@ -41,6 +45,26 @@ HERO, SOLO = IDS['hero'], IDS['solo']
 TEN = range(IDS['ten'][0], IDS['ten'][1] + 1)
 DETUNE = 2 ** (-5 / 1200)        # the record sits about 5 cents flat of A440
 mtof = lambda m: A.mtof(m) * DETUNE
+
+# Bullet time (see content() in src/layout.mjs): the bake and its events run on the content clock, which eases to a
+# stop at FREEZE.a, holds, and eases back at FREEZE.d. Music and picture run on video time, so every event is mapped.
+FR = L['FREEZE']
+
+
+def content(t):
+    t = np.asarray(t, float)
+    a, b, c, d = FR['a'], FR['b'], FR['c'], FR['d']
+    X1, X2 = np.clip((t - a) / (b - a), 0, 1), np.clip((t - c) / (d - c), 0, 1)
+    hold = a + (b - a) / 2
+    return np.select([t <= a, t < b, t <= c, t < d],
+                     [t, a + (b - a) * (X1 - X1 ** 3 + X1 ** 4 / 2), hold, hold + (d - c) * (X2 ** 3 - X2 ** 4 / 2)],
+                     t - L['LAG'])
+
+
+_TV = np.linspace(0, DUR + 3, 330001)
+_TC = content(_TV)
+video = lambda u: float(np.interp(u, _TC, _TV))                       # content time -> video time
+speed = lambda t: float((content(t + 0.004) - content(t - 0.004)) / 0.008)   # 1 = normal, 0 = frozen
 
 
 def modes(parts, d, click=0.0, seed=0):
@@ -86,6 +110,18 @@ def cheer(seed, d=2.6, voices=14):
         n = min(len(c), len(out) - i0)
         out[i0:i0 + n] += 0.5 * c[:n] * (1 - i0 / len(out))
     return declick(out / np.abs(out).max())
+
+
+def glass(d):
+    """A held, glassy E chord with a slow shimmer: the sound of time standing still."""
+    t = tt(d)
+    x = np.zeros_like(t)
+    for k, (m, g) in enumerate([(83, 0.5), (88, 1.0), (95, 0.55), (100, 0.3)]):
+        f = mtof(m)
+        x += g * np.sin(2 * np.pi * f * t + 0.6 * np.sin(2 * np.pi * (4.1 + k) * t)) * (1 + 0.25 * np.sin(2 * np.pi * (2.3 + 0.7 * k) * t))
+    env = np.clip(t / 0.22, 0, 1) ** 2 * np.clip((d - t) / 0.45, 0, 1) ** 1.5
+    x *= env
+    return x / (np.abs(x).max() + 1e-9)
 
 
 def sub_hit():
@@ -143,10 +179,12 @@ def main():
     thuds = [A.bounce(500 + i) for i in range(6)]
 
     flood_slots = {}
-    for t, kind, b, idx, x, y, sp in EV:
+    for tc_, kind, b, idx, x, y, sp in EV:
+        t = video(tc_)
         if t >= DUR:
             continue
         p = pan(x)
+        sp *= 0.35 + 0.65 * speed(t)       # contacts in slow motion land softer
         if b == HERO:
             if kind == 'peg':
                 fx.add(bell(note_for(y) + 12, int(t * 1000)), t, p, 0.42 * vel(sp))
@@ -187,13 +225,23 @@ def main():
     bed.add(hiss, 0, gain=0.05)
 
     # the first ball lands in OPEN PLAY during the music's two-beat breath; its people cheer
-    t_solo = META['landings'][str(SOLO)][0]
+    t_solo = video(META['landings'][str(SOLO)][0])
     fx.add(A.settle_note(64 + 12, 77) * 1.0, t_solo, 0.0, 0.22)
     bed.add(cheer(21, 1.8, 8), t_solo + 0.08, 0.0, 0.10)
     # each of the ten gets a little reaction from its bin
     for b in TEN:
         tl, bin_ = META['landings'][str(b)]
+        tl = video(tl)
         bed.add(cheer(40 + b, 1.2, 5), tl + 0.06, (bin_ - 2.5) / 3.5, 0.045)
+
+    # bullet time: a falling sweep as the clock stops, a glassy held chord while everything hangs, a rising
+    # suck-back as it starts again (the music is muffled meanwhile, below)
+    a, d = FR['a'], FR['d']
+    fx.add(A.whoosh(0.6, 7000, 260, 71, 0.12), a - 0.06, 0.0, 0.15)
+    bed.add(sub_hit() * 0.5, a, 0.0, 0.22)
+    gl = glass(d - a + 0.5)
+    bed.add(gl, a + 0.02, 0.0, 0.07)
+    fx.add(A.whoosh(0.5, 300, 7000, 73, 0.92), d - 0.46, 0.0, 0.13)
 
     # the drop: riser into it, then a sub hit, a shimmer chord, and the whole crowd
     fx.add(A.whoosh(1.5, 300, 7000, 9, 0.97), T_DROP - 1.46, 0.0, 0.16)
@@ -211,6 +259,9 @@ def main():
     sfx = fx.x + 0.35 * wet + bed.x
 
     mus = music(mus_path)
+    # while time stands still the record goes muffled, as if heard from inside the freeze
+    still = np.clip(1 - (content(np.arange(N) / SR + 0.004) - content(np.arange(N) / SR - 0.004)) / 0.008, 0, 1)
+    mus = mus * (1 - 0.8 * still) + filt(mus, 'lowpass', 650) * (0.8 * still)
     mix = mus * 1.0 + sfx * 0.55
     # fade with the music's tail
     t = np.arange(N) / SR
@@ -220,7 +271,7 @@ def main():
     def rms(x, a, b):
         s = x[:, int(a * SR):int(b * SR)]
         return 20 * np.log10(np.sqrt((s ** 2).mean()) + 1e-12)
-    for a, b in [(0.3, 6.4), (6.4, 7.4), (7.4, 14), (14, 21.5), (22.15, 25), (25, 28.5)]:
+    for a, b in [(0.3, 6.4), (6.4, 7.4), (7.4, 14), (14, 20), (20.05, 21.6), (22.15, 25), (25, 28.5)]:
         print(f'{a:5.2f}-{b:5.2f}  music {rms(mus, a, b):6.1f} dB   fx {rms(sfx * 0.55, a, b):6.1f} dB')
     mix = mix / np.abs(mix).max() * 10 ** (-0.5 / 20)
     mix = limit(mix, -3.0)          # a few dB off the loudest hits so build.sh's loudnorm can stay linear

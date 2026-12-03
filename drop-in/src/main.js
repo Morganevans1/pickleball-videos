@@ -184,59 +184,108 @@ async function loadData() {
   for (const [id, [t, b]] of Object.entries(meta.landings)) if (+id !== meta.ids.hero) DATA.binLand[b].push(t);
   for (const a of DATA.binLand) a.sort((x, y) => x - y);
 }
-const ballAt = (id, f) => { const o = (Math.min(f, DATA.meta.frames - 1) * DATA.meta.balls + id) * 3; return [DATA.pos[o], DATA.pos[o + 1], DATA.pos[o + 2]]; };
+// Balls are looked up on the content clock (see L.content): fractional frames interpolate between baked frames,
+// which is what lets the simulation ease into and out of the bullet-time freeze.
+const ballRaw = (id, f) => { const o = (Math.max(0, Math.min(f, DATA.meta.frames - 1)) * DATA.meta.balls + id) * 3; return [DATA.pos[o], DATA.pos[o + 1], DATA.pos[o + 2]]; };
+function ballAt(id, fc) {
+  const f0 = Math.floor(fc), a = fc - f0, p0 = ballRaw(id, f0);
+  if (a < 1e-4) return p0;
+  const p1 = ballRaw(id, f0 + 1);
+  if (p0[0] !== p0[0] || p1[0] !== p1[0]) return a < 0.5 ? p0 : p1;
+  let da = p1[2] - p0[2]; da -= Math.round(da / (2 * Math.PI)) * 2 * Math.PI;
+  return [p0[0] + (p1[0] - p0[0]) * a, p0[1] + (p1[1] - p0[1]) * a, p0[2] + da * a];
+}
+const ballVel = (id, fc) => { const a = ballAt(id, fc - 1.5), b = ballAt(id, fc + 1.5); return a[0] === a[0] && b[0] === b[0] ? [(b[0] - a[0]) * L.FPS / 3, (b[1] - a[1]) * L.FPS / 3] : [0, 0]; };
 
-// ------------------------------------------------------------------ camera: a target per shot, then a spring
-// x, y: point on the board plane at frame centre; w: frame width there (units)
-function wanted(f) {
-  const t = f / L.FPS, HERO = DATA.meta.ids.hero;
-  if (t < L.T_KICK) {                                         // 1. follow the lone ball down
-    let [x, y] = ballAt(0, f); if (x !== x) { [x] = ballAt(0, 10); y = 74; }
-    const k0 = smooth(0.25, 1.7, t);
-    const a = { x: lerp(-1, clamp(x, -18, 18), k0), y: Math.min(y - 1.0, lerp(64, 66, k0)), w: lerp(30, 13, k0) };
-    const b = { x: L.binCenter(L.OPEN_PLAY) + 0.4, y: -1.5, w: 25 }, k = smooth(5.7, 6.9, t);
-    return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), w: lerp(a.w, b.w, k), om: 6 };
+// ------------------------------------------------------------------ camera
+// Each shot says where it wants the camera: a point on the board (x, y), the frame width there (w), and an orbit
+// around that point (yaw, pitch, roll in degrees). A critically damped spring follows it; hard cuts land on the beat.
+// Impacts add a punch-in and a shake on top.
+const CUTS = [L.beat(20), L.beat(24), L.beat(28), L.beat(32)];
+const ease = (a, b, t) => { const x = clamp((t - a) / (b - a), 0, 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const easeOut = (a, b, t) => 1 - Math.pow(1 - clamp((t - a) / (b - a), 0, 1), 3);
+const mix = (A, B, k) => { const o = {}; for (const key of ['x', 'y', 'w', 'yaw', 'pitch', 'roll']) o[key] = lerp(A[key] ?? 0, B[key] ?? 0, k); return o; };
+let FOLLOW = 1;                                                   // which of the ten the 11 s shot rides with
+function wanted(t) {
+  const tc = L.content(t), fc = tc * L.FPS, HERO = DATA.meta.ids.hero, OP = L.binCenter(L.OPEN_PLAY);
+  if (t < 6.05) {                                                 // 1. crane down from the sky, then chase the first ball
+    let [x, y] = ballAt(0, fc); if (x !== x) { x = DATA.meta.solo.x; y = L.SPAWN_Y; }
+    const [vx, vy] = ballVel(0, fc);
+    const sky = { x: -1, y: 92, w: 36, yaw: 0, pitch: -10 };
+    const chase = { x: x + vx * 0.1, y: y - 0.6 + clamp(vy, -30, 10) * 0.06, w: 14, yaw: lerp(22, 15, smooth(2, 6, t)), pitch: 7, roll: clamp(-vx * 0.45, -6, 6) };
+    return { ...mix(sky, chase, ease(0.1, 2.0, t)), om: lerp(9, 5, smooth(1.6, 2.4, t)) };
   }
-  if (t < L.beat(30)) {                                       // 2. the ten
-    let sy = 0, n = 0;
-    for (let id = 1; id <= 10; id++) { const [x, y] = ballAt(id, f); if (x === x && y > L.BIN_TOP) { sy += y; n++; } }
-    const cy = n ? sy / n : 20, k = smooth(L.T_KICK, L.beat(30), t);
-    return { x: 0, y: clamp(cy - 1, 18, 50), w: lerp(38, 50, k), om: 2.4 };
+  if (t < CUTS[0]) {                                              // 2. OPEN PLAY: land, punch in, stay with its people
+    const k = smooth(6.5, CUTS[0], t);
+    return { x: OP + 0.4, y: lerp(1.0, -3.0, k), w: lerp(24, 20.5, k), yaw: lerp(3, -7, k), pitch: lerp(4, 8, k), roll: 0, om: 8 };
   }
-  if (t < L.beat(40)) {                                       // 3. the flood, whole building
-    const k = smooth(17.0, L.beat(40), t);
-    return { x: lerp(0, -4, k), y: lerp(28, 34, k), w: lerp(68, 62, k), om: 1.9 };
+  if (t < CUTS[1]) {                                              // 3a. low and wide, looking up the board at the ten
+    const k = smooth(CUTS[0], CUTS[1], t);
+    return { x: 0, y: 37, w: lerp(46, 40, k), yaw: lerp(17, 11, k), pitch: -12, roll: 0, om: 3 };
   }
-  if (t < L.T_DROP) {                                         // 4. the last ball
-    let [hx, hy] = ballAt(HERO, f); if (hx !== hx) { hx = -10; hy = 70; }
-    const k = smooth(L.beat(40), 21.4, t), k2 = smooth(20.6, 21.8, t);
-    return { x: lerp(lerp(-4, hx, 0.7), 0, k2), y: lerp(lerp(34, hy - 2, 0.7 * k + 0.3), L.SIGN.cy + 2.4, k2), w: lerp(62, 23.5, k), om: 3.4 };
+  if (t < CUTS[2]) {                                              // 3b. ride along with one of the ten
+    const [x, y] = ballAt(FOLLOW, fc), [vx] = ballVel(FOLLOW, fc);
+    return { x: x === x ? x : 0, y: y === y ? y - 0.5 : 30, w: 17, yaw: -24, pitch: 6, roll: clamp(-vx * 0.4, -5, 5), om: 4.5 };
   }
-  const k = smooth(22.75, 25.2, t), k3 = smooth(25.2, 30, t);   // 5. pull back to everyone
-  return { x: 0, y: lerp(L.SIGN.cy + 2.4, 12.5, k), w: lerp(23.5, 51, k) - 3 * k3, om: 2.6 };
+  if (t < CUTS[3]) {                                              // 3c. from high above the fascia, the flood pours in at us
+    const k = smooth(CUTS[2], CUTS[3], t);
+    return { x: 0, y: lerp(52, 47, k), w: lerp(46, 42, k), yaw: lerp(-4, 6, k), pitch: 34, roll: 0, om: 3 };
+  }
+  if (t < 17.3) {                                                 // 4. crane back to reveal the whole building filling up
+    const k = easeOut(CUTS[3], 17.0, t);
+    return { ...mix({ x: 0, y: 56, w: 30, yaw: -18, pitch: -6 }, { x: 0, y: 31, w: 72, yaw: 0, pitch: 4 }, k), om: 4 };
+  }
+  const [hx, hy] = (() => { const p = ballAt(HERO, fc); return p[0] === p[0] ? p : [-3, 72]; })();
+  if (t < L.FREEZE.a) {                                           // 5. find the last ball and go with it
+    const k = ease(17.3, 18.9, t);
+    return { ...mix({ x: 0, y: 31, w: 72, yaw: 0, pitch: 4 }, { x: hx * 0.75, y: hy - 1.5, w: 30, yaw: 10, pitch: 5 }, k), om: 3.2 };
+  }
+  if (t < L.FREEZE.d + 0.15) {                                    // 6. bullet time: everything hangs while we circle the sign
+    const out = { x: -4.5, y: 32.6, w: 21, yaw: -48, pitch: 11 };
+    const k1 = ease(L.FREEZE.a, 20.95, t), k2 = ease(21.25, L.FREEZE.d + 0.15, t);
+    const into = mix({ x: hx * 0.75, y: hy - 1.5, w: 30, yaw: 10, pitch: 5 }, { ...out, yaw: lerp(-46, -52, smooth(20.95, 21.25, t)) }, k1);
+    return { ...mix(into, { x: 0, y: L.SIGN.cy + 2.0, w: 23.5, yaw: 0, pitch: 3 }, k2), om: 9 };
+  }
+  if (t < 22.75) return { x: 0, y: L.SIGN.cy + 2.0, w: 23.5, yaw: 0, pitch: 3, roll: 0, om: 7 };   // 7. the drop
+  const k = ease(22.75, 26.2, t), k3 = smooth(25.5, 30, t);      // 8. swing back and down to everyone
+  return { x: 0, y: lerp(L.SIGN.cy + 2.0, 12.5, k), w: lerp(23.5, 51, k) - 2.5 * k3, yaw: 15 * Math.sin(Math.PI * k) * (1 - 0.6 * k3), pitch: lerp(3, -3, k), roll: 0, om: 2.8 };
+}
+// short punch-in + shake on the big hits
+const bump = d => d < 0 ? 0 : d < 0.045 ? d / 0.045 : Math.exp(-(d - 0.045) / 0.2);
+function impact(t) {
+  const solo = DATA.meta.landings['0'][0];
+  const p = 0.075 * bump(t - L.video(solo)) + 0.03 * bump(t - L.T_KICK) + 0.11 * bump(t - L.T_DROP);
+  const sh = 0.10 * bump(t - L.video(solo)) + 0.42 * bump(t - L.T_DROP);
+  return { p, sx: sh * (Math.sin(t * 61) + 0.6 * Math.sin(t * 37 + 1.3)), sy: sh * (Math.sin(t * 53 + 2.1) + 0.6 * Math.sin(t * 29)), sr: sh * 2.2 * Math.sin(t * 47 + 0.7) };
 }
 let CAM = null;
 function planCamera() {
-  const n = DATA.meta.frames, out = [], cut = Math.ceil(L.T_KICK * L.FPS), dt = 1 / L.FPS;
-  let s = null, v = { x: 0, y: 0, w: 0 };
+  const n = L.DUR * L.FPS + 1, out = [], dt = 1 / L.FPS, cutF = new Set(CUTS.map(c => Math.ceil(c * L.FPS))), keys = ['x', 'y', 'w', 'yaw', 'pitch', 'roll'];
+  { // the 11 s ride-along: the one of the ten that is highest on the board when the shot starts
+    const fc = L.content(CUTS[1]) * L.FPS; let best = -1;
+    for (let id = 1; id <= 10; id++) { const [, y] = ballAt(id, fc); if (y === y && y > best) { best = y; FOLLOW = id; } }
+  }
+  let s = null, v = {};
   for (let f = 0; f < n; f++) {
-    const w = wanted(f);
-    if (!s || f === cut) { s = { x: w.x, y: w.y, w: w.w }; v = { x: 0, y: 0, w: 0 }; }
-    else for (let sub = 0; sub < 4; sub++) for (const k of ['x', 'y', 'w']) {   // critically damped spring
-      const h = dt / 4, a = w.om * w.om * (w[k] - s[k]) - 2 * w.om * v[k];
+    const t = f / L.FPS, w = wanted(t);
+    if (!s || cutF.has(f)) { s = {}; for (const k of keys) { s[k] = w[k] ?? 0; v[k] = 0; } }
+    else for (let sub = 0; sub < 4; sub++) for (const k of keys) {
+      const h = dt / 4, a = w.om * w.om * ((w[k] ?? 0) - s[k]) - 2 * w.om * v[k];
       v[k] += a * h; s[k] += v[k] * h;
     }
-    out.push({ ...s });
+    const im = impact(t);
+    out.push({ ...s, w: s.w * (1 - im.p), x: s.x + im.sx, y: s.y + im.sy, roll: s.roll + im.sr });
   }
   CAM = out;
 }
+const D2R = Math.PI / 180;
 function placeCamera(c) {
-  const dist = (c.w / ASPECT / 2) / Math.tan(FOV / 2 * Math.PI / 180);
-  camera.position.set(c.x, c.y + dist * 0.07, dist);
-  camera.lookAt(c.x, c.y, 0);
-  camera.near = dist * 0.3; camera.far = dist * 4; camera.updateProjectionMatrix();
+  const dist = (c.w / ASPECT / 2) / Math.tan(FOV / 2 * D2R), yaw = c.yaw * D2R, pit = c.pitch * D2R;
+  camera.position.set(c.x + dist * Math.sin(yaw) * Math.cos(pit), c.y + dist * Math.sin(pit), dist * Math.cos(yaw) * Math.cos(pit));
+  camera.up.set(0, 1, 0); camera.lookAt(c.x, c.y, 0); camera.rotateZ(c.roll * D2R);
+  camera.near = dist * 0.2; camera.far = dist * 5; camera.updateProjectionMatrix();
   // fit the sun's shadow to what we can see
-  const half = c.w / ASPECT * 0.62 + 6;
+  const half = c.w / ASPECT * 0.75 + 8;
   sun.target.position.set(c.x, c.y, 0); sun.position.copy(SUN_DIR).multiplyScalar(400).add(sun.target.position);
   Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 100, far: 800 });
   sun.shadow.camera.updateProjectionMatrix();
@@ -249,15 +298,15 @@ const Z = new THREE.Vector3(0, 0, 1), ZERO = new THREE.Vector3(0, 0, 0);
 // each person has a celebration pair they alternate between; they watch the board, lean in as a ball comes down to
 // their bin, celebrate when it lands, and everyone jumps on the beat after the drop
 const MOVES = [['cheer', 'pump'], ['pump', 'cheer'], ['clap', 'cheer'], ['cheer', 'clap'], ['point', 'cheer']];
-function crowdPose(p, t) {
-  const i = p.i, ph = i * 1.71, since = t - L.T_DROP;
+function crowdPose(p, t, tc) {
+  const i = p.i, ph = i * 1.71, since = t - L.T_DROP, u = tc;   // idle motion runs on the content clock, so it freezes too
   const idle = {
-    lean: 1.6 * Math.sin(t * 1.15 + ph), head: 3 * Math.sin(t * 0.8 + ph * 1.3), shift: 0.006 * Math.sin(t * 1.15 + ph),
-    arms: { [-1]: { s: 9 + 3 * Math.sin(t * 1.3 + ph), e: -8 }, [1]: { s: 12 + 3 * Math.sin(t * 1.2 + ph + 1), e: -14 } }, face: { look: 1 },
+    lean: 1.6 * Math.sin(u * 1.15 + ph), head: 3 * Math.sin(u * 0.8 + ph * 1.3), shift: 0.006 * Math.sin(u * 1.15 + ph),
+    arms: { [-1]: { s: 9 + 3 * Math.sin(u * 1.3 + ph), e: -8 }, [1]: { s: 12 + 3 * Math.sin(u * 1.2 + ph + 1), e: -14 } }, face: { look: 1 },
   };
   let e = 0, ant = 0;
   for (const tl of DATA.binLand[p.bin]) {
-    const d = t - tl, tau = tl < 7 ? 2.2 : 0.8;            // the first ball's people stay up for the long OPEN PLAY hold
+    const d = tc - tl, tau = tl < 7 ? 2.2 : 0.8;           // the first ball's people stay up for the long OPEN PLAY hold
     if (d < -0.9) break;
     if (d < 0) ant = Math.max(ant, smooth(-0.9, -0.15, d));
     else if (d < 5) e += Math.exp(-d / tau);
@@ -280,12 +329,12 @@ function crowdPose(p, t) {
   return P;
 }
 const _frustum = new THREE.Frustum(), _pm = new THREE.Matrix4();
-function drawCrowd(t) {
+function drawCrowd(t, tc) {
   camera.updateMatrixWorld();
   _frustum.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   const k = CPX / L.UNIT_M;                                   // canvas pixels per metre
   for (const row of G.crowd) {
-    const poses = row.people.map(p => crowdPose(p, t));
+    const poses = row.people.map(p => crowdPose(p, t, tc));
     row.people.forEach((p, j) => { const up = (poses[j].jump || 0); p.shadow.material.opacity = 0.5 * (1 - Math.min(0.6, up * 5)); p.shadow.scale.x = (p.s.kid ? 6 : 8) * (1 - up * 2); });
     if (!_frustum.intersectsBox(row.box)) continue;           // off screen: skip the redraw
     const { g, cv } = row;
@@ -299,25 +348,25 @@ function drawCrowd(t) {
 }
 const SKYC = new THREE.Color('#11ACDB'), WHITE = new THREE.Color('#FFFFFF'), GOLDC = new THREE.Color('#D4B25A');
 function update(f) {
-  const t = f / L.FPS, { meta } = DATA, HERO = meta.ids.hero;
+  const t = f / L.FPS, tc = L.content(t), fc = tc * L.FPS, { meta } = DATA, HERO = meta.ids.hero;
   const c = CAM[Math.min(f, CAM.length - 1)];
   placeCamera(c);
   // balls
   for (let id = 0; id < HERO; id++) {
-    const [x, y, a] = ballAt(id, f);
+    const [x, y, a] = ballAt(id, fc);
     if (x !== x) { G.balls.setMatrixAt(id, _m.makeScale(0, 0, 0)); continue; }
     _qz.setFromAxisAngle(Z, a); _q.copy(_qz).multiply(G.baseQ[id]);
     G.balls.setMatrixAt(id, _m.compose(_p.set(x, y, 0), _q, _s));
   }
   G.balls.instanceMatrix.needsUpdate = true;
-  const [hx, hy, ha] = ballAt(HERO, f);
+  const [hx, hy, ha] = ballAt(HERO, fc);
   G.hero.visible = hx === hx;
   if (G.hero.visible) { G.hero.position.set(hx, hy, 0); G.hero.quaternion.setFromAxisAngle(Z, ha).multiply(G.baseQ[HERO]); }
   // halo: helps you find the sky-blue ball in the wide shots
   const landed = t >= L.T_DROP;
   G.halo.visible = G.hero.visible;
   if (G.halo.visible) {
-    const wide = smooth(18, 50, c.w), fadeIn = smooth(meta.spawnT[HERO] + 0.15, meta.spawnT[HERO] + 0.6, t);
+    const wide = smooth(18, 50, c.w), fadeIn = smooth(meta.spawnT[HERO] + 0.15, meta.spawnT[HERO] + 0.6, tc);
     G.halo.position.set(hx, hy, 0.7); G.halo.scale.setScalar(2.0 + 2.6 * wide);
     G.halo.material.opacity = landed ? 0 : (0.18 + 0.5 * wide) * fadeIn;
   }
@@ -326,7 +375,7 @@ function update(f) {
   for (let i = 0; i < PEGS.length; i++) {
     let g = 0;
     const hits = DATA.pegHits[i];
-    for (let k = hits.length - 1; k >= 0; k--) { const d = t - hits[k][0]; if (d < 0) continue; if (d > 1.2) break; g += hits[k][1] * Math.exp(-d / 0.2); }
+    for (let k = hits.length - 1; k >= 0; k--) { const d = tc - hits[k][0]; if (d < 0) continue; if (d > 1.2) break; g += hits[k][1] * Math.exp(-d / 0.2); }
     if (t >= L.T_DROP - 0.1) {
       const dist = Math.hypot(PEGS[i].x - L.HOLE.x, PEGS[i].y - L.HOLE.y);
       for (let n = 48; n < 66; n++) {
@@ -352,7 +401,7 @@ function update(f) {
   G.hero.material.emissiveIntensity = since >= 0 ? 0.25 + 0.6 * Math.exp(-since / 0.4) : 0.08;
   G.ring.material.opacity = since >= 0 && since < 0.9 ? Math.pow(1 - since / 0.9, 1.5) : 0;
   G.ring.scale.setScalar(1.3 + 9 * (1 - Math.pow(1 - Math.min(1, since / 0.9), 3)));
-  drawCrowd(t);
+  drawCrowd(t, tc);
   renderer.render(scene, camera);
   drawOverlay(t);
 }
@@ -381,6 +430,18 @@ function caption(text, a, y = 318) {
 }
 function drawOverlay(t) {
   ov.clearRect(0, 0, WIDTH, HEIGHT);
+  // bullet time: the frame cools and closes in while the clock stands still
+  const still = 1 - (L.content(t + 0.01) - L.content(t - 0.01)) / 0.02;
+  if (still > 0.01) {
+    ov.save(); ov.globalAlpha = still * 0.85;
+    ov.filter = 'saturate(0.45) contrast(1.06) brightness(0.97)'; ov.drawImage(glc, 0, 0); ov.filter = 'none';   // drained of colour
+    ov.globalAlpha = still;
+    const vg = ov.createRadialGradient(WIDTH / 2, HEIGHT * 0.5, HEIGHT * 0.22, WIDTH / 2, HEIGHT * 0.5, HEIGHT * 0.62);
+    vg.addColorStop(0, 'rgba(10,40,70,0)'); vg.addColorStop(1, 'rgba(6,22,44,0.55)');
+    ov.fillStyle = vg; ov.fillRect(0, 0, WIDTH, HEIGHT);
+    ov.fillStyle = 'rgba(40,120,190,0.10)'; ov.fillRect(0, 0, WIDTH, HEIGHT);
+    ov.restore();
+  }
   // a soft scrim at the top so type reads over anything
   const sg = ov.createLinearGradient(0, 120, 0, 560); sg.addColorStop(0, 'rgba(8,16,30,0.42)'); sg.addColorStop(1, 'rgba(8,16,30,0)');
   ov.fillStyle = sg; ov.fillRect(0, 0, WIDTH, 560);
