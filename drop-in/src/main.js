@@ -205,6 +205,7 @@ const CUTS = [L.beat(20), L.beat(24), L.beat(28), L.beat(32)];
 const ease = (a, b, t) => { const x = clamp((t - a) / (b - a), 0, 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
 const easeOut = (a, b, t) => 1 - Math.pow(1 - clamp((t - a) / (b - a), 0, 1), 3);
 const mix = (A, B, k) => { const o = {}; for (const key of ['x', 'y', 'w', 'yaw', 'pitch', 'roll']) o[key] = lerp(A[key] ?? 0, B[key] ?? 0, k); return o; };
+const heroShot = (hx, hy) => ({ x: clamp(hx * 0.9, -16, 16), y: hy - 1.5, w: 28, yaw: 10, pitch: 5 });   // keeps the hero off the frame edge
 let FOLLOW = 1;                                                   // which of the ten the 11 s shot rides with
 function wanted(t) {
   const tc = L.content(t), fc = tc * L.FPS, HERO = DATA.meta.ids.hero, OP = L.binCenter(L.OPEN_PLAY);
@@ -238,12 +239,12 @@ function wanted(t) {
   const [hx, hy] = (() => { const p = ballAt(HERO, fc); return p[0] === p[0] ? p : [-3, 72]; })();
   if (t < L.FREEZE.a) {                                           // 5. find the last ball and go with it
     const k = ease(17.3, 18.9, t);
-    return { ...mix({ x: 0, y: 31, w: 72, yaw: 0, pitch: 4 }, { x: hx * 0.75, y: hy - 1.5, w: 30, yaw: 10, pitch: 5 }, k), om: 3.2 };
+    return { ...mix({ x: 0, y: 31, w: 72, yaw: 0, pitch: 4 }, heroShot(hx, hy), k), om: 3.2 };
   }
   if (t < L.FREEZE.d + 0.15) {                                    // 6. bullet time: everything hangs while we circle the sign
     const out = { x: -4.5, y: 32.6, w: 21, yaw: -48, pitch: 11 };
     const k1 = ease(L.FREEZE.a, 20.95, t), k2 = ease(21.25, L.FREEZE.d + 0.15, t);
-    const into = mix({ x: hx * 0.75, y: hy - 1.5, w: 30, yaw: 10, pitch: 5 }, { ...out, yaw: lerp(-46, -52, smooth(20.95, 21.25, t)) }, k1);
+    const into = mix(heroShot(hx, hy), { ...out, yaw: lerp(-46, -52, smooth(20.95, 21.25, t)) }, k1);
     return { ...mix(into, { x: 0, y: L.SIGN.cy + 2.0, w: 23.5, yaw: 0, pitch: 3 }, k2), om: 9 };
   }
   if (t < 22.75) return { x: 0, y: L.SIGN.cy + 2.0, w: 23.5, yaw: 0, pitch: 3, roll: 0, om: 7 };   // 7. the drop
