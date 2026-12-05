@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unit Art Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: a game's character showcase, warm and hand-made
+   IDEA   a commander's war table: the muster roll laid out on dark oak, each unit on its own patch of turf
+   PICTURE a live battlefield at true game scale: workers at work, a sword duel, an archer against a catapult, a rider on patrol
+   COLOUR oak #221810 ground in both themes, parchment ink #f3e8d4, turf green inside the stages, brass #e6b84c for what is selected
+   TYPE   Alegreya 800 for names and titles, Alegreya Sans for everything else
+   LAYOUT title and figures across the top, battlefield full width, a sticky control bar, then roster cards, the eight-facing compass and the how-it-works strip */
+:root{color-scheme:dark;--bg:#221810;--panel:#2e2117;--edge:#4a3626;--ink:#f3e8d4;--muted:#cdb995;--brass:#e6b84c;--brass-ink:#2a1a08}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;font-weight:800;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,50px)}
+h2{font-size:clamp(26px,3.4vw,34px)}
+h3{font-size:24px}
+p{margin:0}
+.band{padding:clamp(22px,3.5vw,44px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:end}
+.lede{margin-top:12px;max-width:60ch;color:var(--muted);font-size:17px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin:0;background:var(--edge);border:1px solid var(--edge);border-radius:10px;overflow:hidden}
+.stats div{background:var(--panel);padding:12px 14px}
+.stats dt{font-size:14px;color:var(--muted)}
+.stats dd{margin:2px 0 0;font:800 28px/1.1 Alegreya,Georgia,serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.field{position:relative;background:#3d7a2e;border-block:6px solid #3b2a1c;box-shadow:inset 0 -1px 0 #5a4129}
+.field canvas{display:block;width:100%;image-rendering:pixelated}
+.loading{position:absolute;inset:0;display:grid;place-items:center;background:#1c140dcc;font-size:18px}
+.loading[hidden]{display:none}
+.meter{width:min(320px,70vw);height:10px;border-radius:5px;background:#3b2a1c;margin-top:10px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--brass)}
+.cap{max-width:1240px;margin:10px auto 0;padding:0 max(4vw,16px);color:var(--muted);font-size:15px}
+.bar{position:sticky;top:0;z-index:5;background:#1b130cf2;border-bottom:1px solid var(--edge);backdrop-filter:blur(4px)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:10px max(4vw,16px)}
+.group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.group>span{color:var(--muted);font-size:15px}
+.seg{display:flex;border:1px solid var(--edge);border-radius:9px;overflow:hidden}
+button{font:inherit;color:var(--ink);background:var(--panel);border:0;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--edge)}
+button:hover{background:#3a2a1d}
+button[aria-pressed=true]{background:var(--brass);color:var(--brass-ink);font-weight:700}
+button:focus-visible{outline:3px solid var(--brass);outline-offset:-3px}
+.swatch{display:inline-block;width:18px;height:18px;border-radius:4px;vertical-align:-4px;border:1px solid #0006}
+.roster{display:grid;gap:18px}
+.card{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:18px 18px 20px}
+.card header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:14px}
+.card header p{color:var(--muted)}
+.strip{display:flex;flex-wrap:wrap;gap:14px}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--muted);margin-top:6px}
+.stage{display:block;image-rendering:pixelated;border-radius:6px;background:#3d7a2e}
+.section-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 24px;margin-bottom:18px}
+.section-head p{color:var(--muted);max-width:62ch}
+.compass{display:grid;grid-template-columns:repeat(3,max-content);gap:10px;justify-content:center}
+.compass figure{text-align:center}
+.compass .hub{display:grid;place-items:center;text-align:center;padding:10px;border:1px dashed var(--edge);border-radius:10px;color:var(--muted)}
+.compass .hub b{display:block;font:800 22px/1.1 Alegreya,Georgia,serif;color:var(--ink)}
+.dirs-ui{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:start}
+.pickers{display:grid;gap:14px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.steps figure{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:14px}
+.steps h3{font-size:20px;margin:10px 0 4px}
+.steps p{color:var(--muted);font-size:15px}
+.steps canvas{width:100%;height:auto;image-rendering:pixelated;border-radius:6px}
+.sheet{margin-top:22px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:14px}
+.scroll{overflow-x:auto}
+.sheet canvas{display:block;image-rendering:pixelated}
+.note{color:var(--muted);font-size:15px;border-top:1px solid var(--edge);padding-top:16px}
+@media (max-width:860px){.top .wrap{grid-template-columns:1fr}.dirs-ui{grid-template-columns:1fr}.steps{grid-template-columns:1fr}}
+@media (max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.strip{gap:10px}}
+@media (prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1>Unit art preview</h1>
+      <p class="lede">The five units for the one-level demo. Each one is a small 3D model built in code, then rendered into pixel-art sprites when the game loads: eight facings, every animation, in any team colour.</p>
+    </div>
+    <dl class="stats">
+      <div><dt>Units</dt><dd>5</dd></div>
+      <div><dt>Facings</dt><dd>8</dd></div>
+      <div><dt>Frames</dt><dd id="st-frames">…</dd></div>
+      <div><dt>Bake time</dt><dd id="st-ms">…</dd></div>
+    </dl>
+  </div>
+</header>
+
+<section class="field" aria-label="Units on a battlefield at game size">
+  <canvas id="field" width="480" height="224"></canvas>
+  <div class="loading" id="loading"><div>Rendering sprites… <span id="load-n">0</span> frames<div class="meter"><i id="load-bar"></i></div></div></div>
+</section>
+<p class="cap">Shown at game size: each sprite pixel is two screen pixels. Blue is you, red is the computer.</p>
+
+<nav class="bar" aria-label="Preview controls">
+  <div class="wrap">
+    <div class="group"><span>Team</span><div class="seg" id="team"></div></div>
+    <div class="group"><span>Facing</span><div class="seg" id="facing"></div><div class="seg"><button id="spin" aria-pressed="false">Spin</button></div></div>
+    <div class="group"><span>Zoom</span><div class="seg" id="zoom"></div></div>
+    <div class="group"><span>Speed</span><div class="seg" id="speed"></div></div>
+  </div>
+</nav>
+
+<main>
+  <section class="band"><div class="wrap">
+    <div class="section-head">
+      <h2>The muster roll</h2>
+      <p>Every animation each unit has in the demo. Pick a facing, a team colour or a zoom above; the stages are the real in-game grass.</p>
+    </div>
+    <div class="roster" id="roster"></div>
+  </div></section>
+
+  <section class="band"><div class="wrap">
+    <div class="section-head">
+      <h2>All eight facings</h2>
+      <p>Because the models are 3D, every direction is rendered for real rather than mirrored, so shields stay on the left arm and light always falls from the same side.</p>
+    </div>
+    <div class="dirs-ui">
+      <div class="pickers">
+        <div class="group"><span>Unit</span><div class="seg" id="pick-unit"></div></div>
+        <div class="group"><span>Animation</span><div class="seg" id="pick-anim"></div></div>
+      </div>
+      <div class="compass" id="compass"></div>
+    </div>
+  </div></section>
+
+  <section class="band"><div class="wrap">
+    <div class="section-head">
+      <h2>How each sprite is made</h2>
+      <p>The same frame at three stages. Changing a sword's length or a colour means editing one number and reloading; every frame updates.</p>
+    </div>
+    <div class="steps">
+      <figure><canvas id="stage-parts"></canvas><h3>1. Shapes on a skeleton</h3><p>Spheres, boxes, cylinders and capsules hang on a skeleton of joints. Animations are joint angles over time.</p></figure>
+      <figure><canvas id="stage-smooth"></canvas><h3>2. Lit in 3D</h3><p>A tiny renderer lights the shapes from one fixed sun and casts the ground shadow.</p></figure>
+      <figure><canvas id="stage-final"></canvas><h3>3. Pixel-art finish</h3><p>Light is snapped to five shades per material, overlaps get dark edges, and a coloured outline is added.</p></figure>
+    </div>
+    <div class="sheet">
+      <p id="sheet-cap" style="color:var(--muted);margin-bottom:10px"></p>
+      <div class="scroll"><canvas id="sheet"></canvas></div>
+    </div>
+  </div></section>
+
+  <section class="band"><div class="wrap">
+    <p class="note">Names, colours, proportions and timing are all placeholders that are quick to change. Buildings, trees, the gold mine and effects will be made the same way.</p>
+  </div></section>
+</main>
+<!-- BUNDLE -->
+</body>
+</html>
