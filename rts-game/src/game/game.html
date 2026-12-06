@@ -17,10 +17,13 @@
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; background: #07060b; color: var(--parch); font: 15px/1.35 "Alegreya Sans", system-ui, sans-serif; overflow: hidden; }
-  body { user-select: none; -webkit-user-select: none; }
+  body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+  html, body, button { touch-action: manipulation; }
+  #stage, #mm { touch-action: none; }
   button { font: inherit; color: inherit; }
   #app { position: fixed; inset: 0; display: grid; grid-template-rows: 38px 1fr 196px; }
   #app.attract { grid-template-rows: 0 1fr 0; }
+  #app.touch:not(.attract) { grid-template-rows: 46px 1fr 196px; }
   #app.attract #top, #app.attract #panel { visibility: hidden; }
 
   .wood {
@@ -67,6 +70,28 @@
   .msg .hint { color: var(--dim); font-weight: 400; font-size: 13px; }
   #cheat { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); }
   #cheat input { width: 240px; font: 15px "Alegreya Sans"; padding: 5px 9px; background: rgba(10,8,6,.9); color: var(--parch); border: 1px solid var(--brass2); border-radius: 4px; outline: none; }
+
+  /* ---------- touch ---------- */
+  #touchbar { position: absolute; right: 10px; top: 10px; display: none; flex-direction: column; gap: 8px; z-index: 3; }
+  #app.touch #touchbar { display: flex; }
+  #app.attract #touchbar { display: none; }
+  .tb { position: relative; width: 58px; height: 58px; border-radius: 9px; border: 1px solid var(--brass2); background: rgba(20,13,8,.84); color: var(--brass); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,220,150,.15); }
+  .tb i { width: 26px; height: 26px; display: block; }
+  .tb span { font: 700 12px "Alegreya Sans"; color: var(--parch); }
+  .tb:active { transform: translateY(1px); }
+  .tb.on { border-color: #ffe08a; color: #ffe08a; background: rgba(80,58,22,.92); box-shadow: 0 0 14px rgba(255,210,110,.6); }
+  .tb.off { opacity: .45; }
+  .tb.grp b { font: 800 24px/1 "Alegreya"; color: var(--dim); }
+  .tb.grp.has b { color: #ffe08a; }
+  .tb.grp small { position: absolute; right: 5px; bottom: 3px; font: 700 12px "Alegreya Sans"; color: var(--parch); }
+  #app.touch .cbtn .key { display: none; }
+  #app.touch #idle-btn, #app.touch #menu-btn { padding: 7px 14px; }
+  #app.touch #msgs { bottom: 18px; }
+  .only-touch { display: none; }
+  #app.touch .only-touch { display: block; }
+  #app.touch .keys.only-mouse { display: none; }
+  #app.touch .only-mouse { display: none; }
+  @media (max-height: 560px) { #touchbar { flex-direction: row; flex-wrap: wrap; width: 200px; justify-content: flex-end; } }
 
   /* ---------- bottom panel ---------- */
   #panel { display: grid; grid-template-columns: 196px 1fr 196px; gap: 8px; padding: 8px 10px 9px; border-top: 2px solid var(--brass2); box-shadow: 0 -2px 0 #000; z-index: 2; }
@@ -153,6 +178,7 @@
   .btn.ghost:hover { border-color: var(--brass); }
   .btn:disabled { filter: grayscale(.8); opacity: .6; cursor: default; }
   .keys { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 14px; color: var(--dim); }
+  .keys kbd { align-self: start; }
   .keys kbd, .inline-kbd { font: 700 12px "Alegreya Sans"; border: 1px solid var(--brass2); border-radius: 3px; padding: 0 5px; color: var(--brass); white-space: nowrap; }
   .keys b { color: var(--parch); font-weight: 500; }
   .loadbar { width: min(420px, 80vw); height: 12px; border: 1px solid var(--brass2); border-radius: 3px; background: #120c08; margin: 22px auto 8px; overflow: hidden; }
@@ -194,6 +220,14 @@
   <main id="stage">
     <canvas id="view"></canvas>
     <div id="msgs"></div>
+    <div id="touchbar">
+      <button class="tb" id="tb-army" aria-label="Select all soldiers"><i data-icon="army"></i><span>Army</span></button>
+      <button class="tb" id="tb-box" aria-label="Draw a selection box"><i data-icon="box"></i><span>Box</span></button>
+      <button class="tb" id="tb-alert" aria-label="Look at the latest alert"><i data-icon="alert"></i><span>Alert</span></button>
+      <button class="tb grp" data-g="1" aria-label="Group 1"><b>1</b><small></small></button>
+      <button class="tb grp" data-g="2" aria-label="Group 2"><b>2</b><small></small></button>
+      <button class="tb grp" data-g="3" aria-label="Group 3"><b>3</b><small></small></button>
+    </div>
     <div id="cheat" hidden><input id="cheat-in" placeholder="A secret word…" maxlength="24" autocomplete="off" spellcheck="false"></div>
   </main>
 
@@ -235,7 +269,22 @@
   <section id="s-howto" class="screen dim">
     <div class="dialog wood">
       <h2>How to play</h2>
-      <div class="keys">
+      <div class="only-touch">
+        <div class="label" style="margin-top:4px">On a touch screen</div>
+        <div class="keys">
+          <kbd>Tap</kbd><b>Select a unit or building. Double-tap a unit to select every one of that kind on screen.</b>
+          <kbd>Tap, with units selected</kbd><b>Give the obvious order: tap the ground to move there, an enemy to attack it, a mine or trees to gather, your unfinished building to help build it.</b>
+          <kbd>Press, hold, drag</kbd><b>Draw a box to select a group. Or tap <b>Box</b> in the side bar, then drag.</b>
+          <kbd>Drag · Pinch</kbd><b>Scroll the map · zoom. Tap or drag the minimap to look elsewhere.</b>
+          <kbd>Buttons</kbd><b>Orders, building and training sit in the bottom-right corner. Press and hold one to see what it costs and does.</b>
+          <kbd>Build</kbd><b>Select a worker, tap Build, choose a building, drag the plan into place, then tap the plan.</b>
+          <kbd>Army</kbd><b>Select all your soldiers. Tap it twice to look at them.</b>
+          <kbd>1 · 2 · 3</kbd><b>Hold a number to keep the selected units as a group. Tap it to select them, twice to look at them.</b>
+          <kbd>Alert</kbd><b>Look at the latest trouble.</b>
+        </div>
+        <p class="note" style="text-align:left">With a mouse or trackpad, move the pointer and the mouse controls take over.</p>
+      </div>
+      <div class="keys only-mouse">
         <kbd>Left click</kbd><b>Select a unit or building. Drag to select a group. Shift adds or removes. Double-click selects all of that kind on screen.</b>
         <kbd>Right click</kbd><b>Do the obvious thing: move, attack, gather gold or lumber, return goods, repair. On a building: set where new units gather.</b>
         <kbd>Shift + order</kbd><b>Queue it after the current order.</b>
@@ -249,8 +298,8 @@
       </div>
       <div class="label">The economy</div>
       <div class="keys">
-        <kbd>Gold</kbd><b>Right-click a mine with workers. Each trip brings 10 gold to a Town Hall.</b>
-        <kbd>Lumber</kbd><b>Right-click trees. Workers chop and carry 10 lumber to the Town Hall or a Lumber Mill.</b>
+        <kbd>Gold</kbd><b>Send workers to a mine (tap it, or right-click it). Each trip brings 10 gold to a Town Hall.</b>
+        <kbd>Lumber</kbd><b>Send workers to trees. They chop and carry 10 lumber to the Town Hall or a Lumber Mill.</b>
         <kbd>Food</kbd><b>Every unit eats 1. Farms feed 5, Town Halls 4. Build farms before you run out.</b>
       </div>
       <div class="row"><button class="btn" data-close>Back</button></div>
@@ -265,7 +314,8 @@
         <li>Raze every building of the Red Barony.</li>
         <li>Keep at least one building of your own standing.</li>
       </ul>
-      <p class="note" style="text-align:left">Tip: put your four workers on the gold mine right away, train more from the Town Hall, then build a Barracks.</p>
+      <p class="note only-mouse" style="text-align:left">Tip: put your four workers on the gold mine right away, train more from the Town Hall, then build a Barracks.</p>
+      <p class="note only-touch" style="text-align:left">Tip: press and hold beside your workers and drag a box around them, then tap the gold mine. Train more from the Town Hall, then build a Barracks. How to play has every touch control.</p>
       <div class="row"><button class="btn" id="brief-go">Begin</button></div>
     </div>
   </section>

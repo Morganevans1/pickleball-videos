@@ -1,5 +1,6 @@
 // The player's side of the game: mouse and keyboard, selection, orders, control groups,
 // the command card, the selection panel, the minimap and on-screen messages.
+// Touch screens get their own gestures (touch.ts) and a side bar for what the keyboard does.
 
 import { Sheet, sheetCanvas } from "../art/bake";
 import { Assets } from "./assets";
@@ -10,6 +11,7 @@ import {
 import { ICONS } from "./icons";
 import { idx, inMap } from "./map";
 import { Building, GEvent, Game, Mine, Thing, Unit } from "./world";
+import { TouchInput } from "./touch";
 import { Overlay, View, ZOOMS } from "./view";
 
 export interface Host {
@@ -64,8 +66,13 @@ export class UI {
   hover = 0;
   lastAlert: [number, number] | null = null;
   reveal = false;
-  private mx = -1; private my = -1; private inside = false;
-  private drag: { x: number; y: number; moved: boolean } | null = null;
+  mx = -1; my = -1; inside = false;
+  drag: { x: number; y: number; moved: boolean } | null = null;
+  /** The last input was a finger or a pencil: no hover, no edge scrolling, touch wording. */
+  touch = false;
+  private touchIn: TouchInput;
+  private tipTimer = 0;
+  private hinted = new Set<string>();
   private pan: { x: number; y: number; cx: number; cy: number } | null = null;
   private keys = new Set<string>();
   private lastClick = { t: 0, id: 0 };
@@ -85,7 +92,30 @@ export class UI {
   constructor(private host: Host) {
     this.canvas = host.view.canvas;
     for (const el of document.querySelectorAll<HTMLElement>("[data-icon]")) el.innerHTML = ICONS[el.dataset.icon!] ?? "";
+    this.touchIn = new TouchInput(this, host, () => $("tb-box").classList.toggle("on", this.touchIn.boxMode));
     this.bind();
+    this.bindTouchBar();
+    // a tablet starts in touch mode, so the title screen and the help show touch controls
+    let coarse = false;
+    try { coarse = matchMedia("(any-pointer: coarse)").matches || navigator.maxTouchPoints > 0; } catch { /* old browser */ }
+    this.setTouch(coarse);
+  }
+
+  /** Switch between touch and mouse wording and helpers as the player switches input. */
+  setTouch(on: boolean) {
+    if (on === this.touch) return;
+    this.touch = on;
+    $("app").classList.toggle("touch", on);
+    if (on) this.inside = this.mode?.t === "build";
+    this.cardSig = ""; this.infoSig = "";
+  }
+
+  /** A one-time tip for touch players. */
+  hint(what: "plan" | "build" | "box") {
+    if (!this.touch || this.hinted.has(what)) return;
+    this.hinted.add(what);
+    const text = { plan: "Tap the plan to build there.", build: "Drag the plan to where it should stand, then tap it to build.", box: "Drag a box around the units you want." }[what];
+    this.message(text, "good", 5);
   }
 
   get g() { return this.host.game; }
@@ -93,6 +123,8 @@ export class UI {
   reset() {
     this.sel = []; this.groups.clear(); this.page = "main"; this.mode = null; this.hover = 0; this.lastAlert = null;
     this.cardSig = ""; this.infoSig = ""; this.msgs.innerHTML = ""; this.hideTip();
+    this.touchIn.setBoxMode(false);
+    this.updateGroups();
   }
 
   // ---------- messages ----------
@@ -121,7 +153,7 @@ export class UI {
   onAlert(e: Extract<GEvent, { t: "alert" }>) {
     const good = /complete|researched/i.test(e.text);
     if (e.x !== undefined && e.y !== undefined) this.lastAlert = [e.x, e.y];
-    const hint = e.urgent && e.x !== undefined ? ` <span class="hint">(Space to look)</span>` : "";
+    const hint = e.urgent && e.x !== undefined ? ` <span class="hint">(${this.touch ? "tap Alert to look" : "Space to look"})</span>` : "";
     this.message(esc(e.text) + hint, e.urgent ? "urgent" : good ? "good" : "");
     if (e.urgent) this.host.sound.play("alert", 0, 0.8, 4);
     else if (!good) this.host.sound.play("error", 0, 0.6, 0.3);
@@ -134,7 +166,7 @@ export class UI {
     for (const id of this.sel) { const e = this.g.get(id); if (e && (e.owner === PID || this.host.view.visible(e))) out.push(e); }
     return out;
   }
-  private myUnits(): Unit[] { return this.selected().filter((e): e is Unit => e instanceof Unit && e.owner === PID); }
+  myUnits(): Unit[] { return this.selected().filter((e): e is Unit => e instanceof Unit && e.owner === PID); }
 
   select(ids: number[], sound = true) {
     this.sel = ids;
@@ -174,15 +206,31 @@ export class UI {
     window.addEventListener("keydown", (e) => this.onKey(e));
     window.addEventListener("keyup", (e) => this.keys.delete(e.key));
     window.addEventListener("blur", () => { this.keys.clear(); this.inside = false; });
-    // minimap
+    // which kind of pointer the player is using right now
+    window.addEventListener("pointerdown", (e) => {
+      this.setTouch(e.pointerType !== "mouse");
+      if (this.touch && !(e.target as HTMLElement)?.closest?.(".cbtn")) this.hideTip();
+    }, true);
+    window.addEventListener("pointermove", (e) => { if (this.touch && e.pointerType === "mouse" && (e.movementX || e.movementY)) this.setTouch(false); });
+    // minimap: click or drag to look; right-click to send the selection; in a target mode, choose a spot
+    const mmLook = (e: PointerEvent) => {
+      const [tx, ty] = this.mmTile(e);
+      this.host.view.centerOn(Math.max(0, Math.min(MAP, tx + 0.5)), Math.max(0, Math.min(MAP, ty + 0.5)));
+    };
     this.mm.addEventListener("contextmenu", (e) => e.preventDefault());
-    this.mm.addEventListener("mousedown", (e) => {
+    this.mm.addEventListener("pointerdown", (e) => {
       if (!this.host.playing()) return;
+      e.preventDefault();
       const [tx, ty] = this.mmTile(e);
       if (e.button === 2) { this.orderAt(tx, ty, undefined, e.shiftKey); return; }
-      if (e.button === 0 && this.mode && this.mode.t !== "build") { this.execMode(tx, ty, undefined, e.shiftKey); return; }
-      if (e.button === 0) { this.mmDrag = true; this.host.view.centerOn(tx + 0.5, ty + 0.5); }
+      if (e.button !== 0) return;
+      if (this.mode && this.mode.t !== "build") { this.execMode(tx, ty, undefined, e.shiftKey); return; }
+      this.mmDrag = true;
+      try { this.mm.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      mmLook(e);
     });
+    this.mm.addEventListener("pointermove", (e) => { if (this.mmDrag) mmLook(e); });
+    for (const t of ["pointerup", "pointercancel"]) this.mm.addEventListener(t, () => { this.mmDrag = false; });
     $("idle-btn").addEventListener("click", () => this.nextIdle());
     $("menu-btn").addEventListener("click", () => this.host.openMenu());
     const card = $("card");
@@ -206,7 +254,7 @@ export class UI {
   }
 
   private onDown(e: MouseEvent) {
-    if (!this.host.playing()) return;
+    if (!this.host.playing() || this.touch) return;
     this.host.sound.unlock();
     const [x, y] = this.local(e);
     this.mx = x; this.my = y; this.inside = true;
@@ -228,12 +276,7 @@ export class UI {
   }
 
   private onMove(e: MouseEvent) {
-    if (this.mmDrag) {
-      if (!(e.buttons & 1)) { this.mmDrag = false; return; }
-      const [tx, ty] = this.mmTile(e);
-      this.host.view.centerOn(Math.max(0, Math.min(MAP, tx + 0.5)), Math.max(0, Math.min(MAP, ty + 0.5)));
-      return;
-    }
+    if (this.touch) return;
     const [x, y] = this.local(e);
     this.mx = x; this.my = y;
     if (this.pan) {
@@ -247,7 +290,6 @@ export class UI {
 
   private onUp(e: MouseEvent) {
     if (e.button === 1) { this.pan = null; return; }
-    if (e.button === 0) this.mmDrag = false;
     if (e.button !== 0 || !this.drag) return;
     const d = this.drag;
     this.drag = null;
@@ -259,10 +301,7 @@ export class UI {
     const now = performance.now();
     const dbl = now - this.lastClick.t < 320 && this.lastClick.id === t.id;
     this.lastClick = { t: now, id: t.id };
-    if ((dbl || e.ctrlKey) && t instanceof Unit && t.owner === PID) {
-      this.select(this.g.units.filter((u) => u.owner === PID && u.kind === t.kind && !u.hidden && this.visibleOnScreen(u)).map((u) => u.id));
-      return;
-    }
+    if ((dbl || e.ctrlKey) && t instanceof Unit && t.owner === PID) { this.selectKind(t); return; }
     if (e.shiftKey && t instanceof Unit && t.owner === PID && this.myUnits().length === this.sel.length) {
       const has = this.sel.includes(t.id);
       this.select(has ? this.sel.filter((i) => i !== t.id) : [...this.sel, t.id], !has);
@@ -271,7 +310,12 @@ export class UI {
     this.select([t.id]);
   }
 
-  private boxSelect(x0: number, y0: number, x1: number, y1: number, add: boolean) {
+  /** Every unit of this one's kind that is on screen. */
+  selectKind(t: Unit) {
+    this.select(this.g.units.filter((u) => u.owner === PID && u.kind === t.kind && !u.hidden && this.visibleOnScreen(u)).map((u) => u.id));
+  }
+
+  boxSelect(x0: number, y0: number, x1: number, y1: number, add: boolean) {
     const v = this.host.view;
     const [ax, ay] = v.toWorld(Math.min(x0, x1), Math.min(y0, y1)), [bx, by] = v.toWorld(Math.max(x0, x1), Math.max(y0, y1));
     let us = this.g.units.filter((u) => {
@@ -286,7 +330,7 @@ export class UI {
   }
 
   /** Right-click: the obvious order for whatever is selected. */
-  private orderAt(tx: number, ty: number, target: Thing | undefined, queue: boolean, wx?: number, wy?: number) {
+  orderAt(tx: number, ty: number, target: Thing | undefined, queue: boolean, wx?: number, wy?: number) {
     if (!inMap(tx, ty)) return;
     const g = this.g, v = this.host.view;
     const units = this.myUnits();
@@ -309,7 +353,7 @@ export class UI {
   }
 
   /** Left-click while an order button is waiting for a target. */
-  private execMode(tx: number, ty: number, target: Thing | undefined, queue: boolean, wx?: number, wy?: number) {
+  execMode(tx: number, ty: number, target: Thing | undefined, queue: boolean, wx?: number, wy?: number) {
     const m = this.mode;
     if (!m || !inMap(tx, ty)) return;
     const g = this.g, v = this.host.view;
@@ -343,7 +387,7 @@ export class UI {
     if (!queue) { this.mode = null; this.cardSig = ""; }
   }
 
-  private placement(): Overlay["place"] {
+  placement(): Overlay["place"] {
     const m = this.mode;
     if (!m || m.t !== "build" || !this.inside) return null;
     const [wx, wy] = this.host.view.toWorld(this.mx, this.my);
@@ -365,7 +409,7 @@ export class UI {
     return { kind: m.kind, x, y, ok, whole };
   }
 
-  private placeBuilding(queue: boolean) {
+  placeBuilding(queue: boolean) {
     const m = this.mode;
     if (!m || m.t !== "build") return;
     const pl = this.placement();
@@ -445,6 +489,76 @@ export class UI {
     this.host.sound.play("click", 0, 0.8, 0.02);
     b.run();
     this.cardSig = "";
+    if (this.touch && this.mode?.t === "build") {
+      this.mx = this.canvas.clientWidth / 2; this.my = this.canvas.clientHeight / 2; this.inside = true;
+      this.hint("build");
+    }
+  }
+
+  // ---------- the touch side bar ----------
+
+  private bindTouchBar() {
+    const army = () => this.g.units.filter((u) => u.owner === PID && u.kind !== "worker" && !u.hidden);
+    let armyAt = 0;
+    $("tb-army").addEventListener("click", () => {
+      const us = army();
+      if (!us.length) { this.message("You have no soldiers yet. Train them at a Barracks."); this.host.sound.play("error"); return; }
+      const again = performance.now() - armyAt < 450;
+      armyAt = performance.now();
+      this.select(us.map((u) => u.id));
+      if (again) this.host.view.centerOn(us.reduce((s, u) => s + u.x, 0) / us.length, us.reduce((s, u) => s + u.y, 0) / us.length);
+    });
+    $("tb-box").addEventListener("click", () => {
+      this.touchIn.setBoxMode(!this.touchIn.boxMode);
+      if (this.touchIn.boxMode) this.hint("box");
+    });
+    $("tb-alert").addEventListener("click", () => {
+      if (this.lastAlert) this.host.view.centerOn(this.lastAlert[0], this.lastAlert[1]);
+      else this.message("Nothing to look at yet.");
+    });
+    // control groups: tap to select (twice to look), hold to keep the current selection
+    for (const el of document.querySelectorAll<HTMLElement>("#touchbar .grp")) {
+      const n = Number(el.dataset.g);
+      let timer = 0, held = false;
+      el.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        held = false;
+        timer = window.setTimeout(() => {
+          held = true;
+          const ids = this.myUnits().map((u) => u.id);
+          if (!ids.length) { this.message("Select some units first, then hold a number to keep them as a group."); return; }
+          this.groups.set(n, ids);
+          this.message(`Group ${n} set`, "good");
+          this.host.sound.play("click");
+          this.updateGroups();
+        }, 450);
+      });
+      el.addEventListener("pointerup", () => {
+        window.clearTimeout(timer);
+        if (held) return;
+        const ids = (this.groups.get(n) ?? []).filter((id) => this.g.get(id));
+        if (!ids.length) { this.message(`Hold ${n} to keep the selected units as group ${n}.`); return; }
+        const now = performance.now();
+        if (this.lastGroupKey.n === n && now - this.lastGroupKey.t < 450) {
+          const us = ids.map((id) => this.g.get(id)).filter((u): u is Unit => u instanceof Unit);
+          if (us.length) this.host.view.centerOn(us.reduce((s, u) => s + u.x, 0) / us.length, us.reduce((s, u) => s + u.y, 0) / us.length);
+        }
+        this.lastGroupKey = { t: now, n };
+        this.select(ids);
+      });
+      el.addEventListener("pointercancel", () => window.clearTimeout(timer));
+    }
+  }
+
+  private updateGroups() {
+    for (const el of document.querySelectorAll<HTMLElement>("#touchbar .grp")) {
+      const n = (this.groups.get(Number(el.dataset.g)) ?? []).filter((id) => this.g?.get(id)).length;
+      const small = el.querySelector("small")!;
+      const text = n ? String(n) : "";
+      if (small.textContent !== text) small.textContent = text;
+      el.classList.toggle("has", n > 0);
+    }
+    $("tb-alert").classList.toggle("off", !this.lastAlert);
   }
 
   private nextIdle() {
@@ -467,7 +581,7 @@ export class UI {
       if (this.keys.has("ArrowRight")) sx += 1;
       if (this.keys.has("ArrowUp")) sy -= 1;
       if (this.keys.has("ArrowDown")) sy += 1;
-      if (this.inside && !this.drag && !this.pan && document.hasFocus()) {
+      if (this.inside && !this.touch && !this.drag && !this.pan && document.hasFocus()) {
         const w = this.canvas.clientWidth, h = this.canvas.clientHeight, m = 8;
         if (this.mx < m) sx -= 1;
         if (this.mx > w - m) sx += 1;
@@ -481,13 +595,13 @@ export class UI {
       }
     }
     this.sel = this.sel.filter((id) => this.g.get(id));
-    const hov = this.inside && !this.drag ? this.host.view.pick(this.mx, this.my, 1) : undefined;
+    const hov = this.inside && !this.touch && !this.drag ? this.host.view.pick(this.mx, this.my, 1) : undefined;
     this.hover = hov?.id ?? 0;
     this.canvas.classList.toggle("target", !!this.mode && this.mode.t !== "build");
     this.updateTop();
     this.updateCard();
     if (performance.now() - this.infoAt > 150) { this.infoAt = performance.now(); this.updateInfo(); }
-    if (performance.now() - this.idleAt > 500) { this.idleAt = performance.now(); this.updateIdle(); }
+    if (performance.now() - this.idleAt > 500) { this.idleAt = performance.now(); this.updateIdle(); this.updateGroups(); }
     return {
       selected: new Set(this.sel), hover: this.hover, place: this.placement(),
       box: this.drag?.moved ? [this.drag.x, this.drag.y, this.mx, this.my] : null, reveal: this.reveal,
@@ -549,7 +663,7 @@ export class UI {
         return [
           move, stop, attack,
           { key: "R", icon: ICONS.repair, name: "Repair", blurb: "Repair a damaged building, or help finish one.", run: () => { this.mode = { t: "repair" }; } },
-          { key: "G", icon: ICONS.gather, name: "Gather", blurb: "Mine gold or chop lumber. Right-clicking a mine or a tree does the same.", run: () => { this.mode = { t: "gather" }; } },
+          { key: "G", icon: ICONS.gather, name: "Gather", blurb: "Mine gold or chop lumber. Right-clicking (or tapping) a mine or a tree does the same.", run: () => { this.mode = { t: "gather" }; } },
           { key: "C", icon: ICONS.return, name: "Return goods", blurb: "Carry what they hold to the nearest hall or mill.", why: cargo ? null : "Not carrying anything", run: () => g.cmdReturn(PID, ids) },
           { key: "B", icon: ICONS.build, name: "Build", blurb: "Choose a building to raise.", run: () => { this.page = "build"; } },
         ];
@@ -581,7 +695,7 @@ export class UI {
           run: () => { if (g.cmdResearch(PID, b.id, up)) this.host.sound.play("ack", 0, 0.5); },
         });
       }
-      if (b.stats.trains) out.push({ key: "Y", icon: ICONS.rally, name: "Set rally point", blurb: "Where new units go. Right-clicking the ground does the same; on a mine or trees, new workers start gathering.", run: () => { this.mode = { t: "rally" }; } });
+      if (b.stats.trains) out.push({ key: "Y", icon: ICONS.rally, name: "Set rally point", blurb: "Where new units go. With a mouse, right-clicking the ground does the same. On a mine or trees, new workers start gathering.", run: () => { this.mode = { t: "rally" }; } });
       if (b.queue.length) {
         while (out.length < 8) out.push({ key: "", icon: "", name: "", run: () => {} });
         out.push({ key: "Esc", icon: ICONS.cancel, name: "Cancel last", blurb: "Cancel the last thing in the queue and get its cost back.", run: () => g.cmdCancel(PID, b.id, b.queue.length - 1) });
@@ -605,9 +719,22 @@ export class UI {
       if (!b.name) { card.appendChild(el); continue; }
       el.className = "cbtn" + (b.pic ? " pic" : "") + (b.why ? " off" : b.cost && !g.canAfford(PID, b.cost) ? " poor" : "") + (b.on ? " on" : "");
       el.innerHTML = b.icon + (b.key ? `<span class="key">${esc(b.key)}</span>` : "");
-      el.addEventListener("mousedown", (e) => { e.preventDefault(); e.stopPropagation(); this.press(b); });
-      el.addEventListener("mouseenter", () => this.showTip(b, el));
-      el.addEventListener("mouseleave", () => this.hideTip());
+      let held = false;
+      el.addEventListener("pointerdown", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (e.pointerType === "mouse") { if (e.button === 0) this.press(b); return; }
+        held = false;
+        window.clearTimeout(this.tipTimer);
+        this.tipTimer = window.setTimeout(() => { held = true; this.showTip(b, el); }, 380);
+      });
+      el.addEventListener("pointerup", (e) => {
+        if (e.pointerType === "mouse") return;
+        window.clearTimeout(this.tipTimer);
+        if (!held) { this.hideTip(); this.press(b); }
+      });
+      el.addEventListener("pointercancel", () => window.clearTimeout(this.tipTimer));
+      el.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") this.showTip(b, el); });
+      el.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") this.hideTip(); });
       card.appendChild(el);
       if (b.key) this.cardKeys.set(b.key.toUpperCase(), b);
     }
@@ -617,7 +744,7 @@ export class UI {
   private showTip(b: Btn, el: HTMLElement) {
     this.tipFor = b;
     const g = this.g, p = g.players[PID];
-    let html = `<h4>${esc(b.name)}${b.key ? `<kbd>${esc(b.key)}</kbd>` : ""}</h4>`;
+    let html = `<h4>${esc(b.name)}${b.key && !this.touch ? `<kbd>${esc(b.key)}</kbd>` : ""}</h4>`;
     if (b.cost) {
       html += `<div class="cost">`;
       if (b.cost.gold) html += `<span class="${p.gold < b.cost.gold ? "short" : ""}"><i>${ICONS.gold}</i>${b.cost.gold}</span>`;
@@ -663,7 +790,9 @@ export class UI {
     const ents = this.selected();
     const info = $("info");
     let html = "";
-    if (!ents.length) html = `<div class="empty">Select a unit or building. Right-click to give orders.</div>`;
+    if (!ents.length) html = this.touch
+      ? `<div class="empty">Tap a unit or building. Then tap where it should go, or what it should attack or gather.</div>`
+      : `<div class="empty">Select a unit or building. Right-click to give orders.</div>`;
     else if (ents.length > 1) {
       html = `<div class="multi">` + ents.map((e) => {
         const u = e as Unit;
@@ -709,14 +838,14 @@ export class UI {
     this.infoSig = html;
     info.innerHTML = html;
     for (const el of info.querySelectorAll<HTMLElement>(".mini")) {
-      el.addEventListener("mousedown", (ev) => {
+      el.addEventListener("pointerdown", (ev) => {
         const id = Number(el.dataset.id);
         if (ev.shiftKey) this.select(this.sel.filter((i) => i !== id), false);
         else this.select([id]);
       });
     }
     for (const el of info.querySelectorAll<HTMLElement>("[data-cancel]")) {
-      el.addEventListener("mousedown", () => {
+      el.addEventListener("pointerdown", () => {
         const b = ents[0];
         if (b instanceof Building) { this.g.cmdCancel(PID, b.id, Number(el.dataset.cancel)); this.host.sound.play("click"); this.infoSig = ""; }
       });

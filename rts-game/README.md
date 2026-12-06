@@ -15,6 +15,20 @@ Open `dist/game.html` in a browser. The title screen runs a computer-vs-computer
 
 ### Controls
 
+On an iPad or other touchscreen:
+
+| Gesture | Does |
+| --- | --- |
+| Tap | Select a unit or building. Double-tap a unit to select every one of that kind on screen. |
+| Tap, with units selected | The obvious order: the ground to move, an enemy to attack, a mine or trees to gather, your unfinished building to help build it. |
+| Press, hold, drag | Draw a selection box. Or tap **Box** in the side bar, then drag. |
+| Drag · pinch | Scroll the map · zoom. Tap or drag the minimap to look elsewhere. |
+| Buttons, bottom right | Orders, building and training. Press and hold one to see its cost and what it does. |
+| Build | Select a worker, tap Build, choose a building, drag the plan into place, then tap the plan. |
+| Side bar | **Army** selects every soldier (tap twice to look at them). Hold **1**, **2** or **3** to keep the selection as a group, and tap it to select them. **Alert** looks at the latest trouble. |
+
+With a mouse and keyboard:
+
 | Input | Does |
 | --- | --- |
 | Left click / drag | Select a unit or building; drag a box for a group. Shift adds or removes. Double-click or Ctrl-click selects all of that kind on screen. |
@@ -92,7 +106,7 @@ TypeScript and the Canvas 2D API, bundled by esbuild and inlined into one HTML f
 - `src/game/world.ts`: the simulation at a fixed 20 ticks a second. It covers orders, gathering, building, training, combat, projectiles, vision and victory.
 - `src/game/ai.ts`: the built-in AI. `commander.ts`: the Claude layer and the debrief prompt.
 - `src/game/view.ts`, `ground.ts`: drawing. The terrain is painted once. Sprites are depth-sorted and drawn with shadows, particles, health bars and smooth fog.
-- `src/game/ui.ts`, `icons.ts`, `game.html`: input, the command card, the info panel, the minimap and the screens.
+- `src/game/ui.ts`, `icons.ts`, `game.html`: input, the command card, the info panel, the minimap and the screens. `touch.ts`: touch gestures; with a mouse, nothing changes.
 - `src/game/audio.ts`: synthesised sound effects and generative music, built with Web Audio.
 - `src/preview/`: the unit art preview page (`dist/preview.html`).
 
