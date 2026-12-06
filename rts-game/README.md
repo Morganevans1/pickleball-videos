@@ -11,7 +11,7 @@ A one-level, original medieval-fantasy real-time strategy demo that runs in the 
 
 ## Art pipeline
 
-Units are not hand-drawn. Each is a small 3D model made of simple shapes (spheres, boxes, cylinders, capsules) hung on a skeleton, and each animation is a set of joint angles over time. When the game loads, a small software renderer draws every animation from eight real facings and turns the result into pixel art: five shades per material, dark edges where parts overlap, a coloured outline and a baked ground shadow. Sheets store palette codes, so team colours are a palette swap.
+Units are not hand-drawn. Each is a small 3D model made of simple shapes (spheres, boxes, cylinders, capsules) hung on a skeleton, and each animation is a set of joint angles over time. When the game loads, a small software renderer draws every animation from sixteen real facings (one every 22.5°) and turns the result into pixel art: five shades per material, dark edges where parts overlap, a coloured outline and a baked ground shadow. Each frame is trimmed to its content and packed into a sheet of palette codes, so team colours are a palette swap.
 
 - `src/art/` – maths, palette, skeleton/pose system, renderer, baker, unit and tree models, grass texture
 - `src/preview/` – the unit art preview page

@@ -128,8 +128,8 @@ const DEATH: Key[] = [
   { t: 1, p: { r: { root: [88, 0, 0], chest: [2, 0, 0], head: [-14, 0, 0], legL: [14, 0, 0], legR: [2, 0, 0], shinL: [-16, 0, 0], shinR: [-4, 0, 0], armL: [160, 55, 0], armR: [150, -60, 0] }, o: { root: [0, -2, -9.4] } } },
 ];
 
-const HUMAN_CELL: [number, number] = [72, 78];
-const HUMAN_ANCHOR: [number, number] = [36, 52];
+const HUMAN_CELL: [number, number] = [94, 102];
+const HUMAN_ANCHOR: [number, number] = [47, 68];
 
 // ---------- worker ----------
 
@@ -382,7 +382,7 @@ function rider(): UnitArt {
   const strike = prefixed({ r: { chest: [-12, 0, 20], armR: [80, -6, 0], foreR: [8, 0, 0], handR: [-25, 0, 0] } }, "r.");
   return {
     id: "rider", name: "Rider", role: "Fast armoured cavalry",
-    cell: [100, 92], anchor: [50, 66], shadowR: 32,
+    cell: [130, 120], anchor: [65, 86], shadowR: 32,
     model,
     anims: [
       { name: "idle", label: "Idle", frames: 4, fps: 3, loop: true, pose: (t) => stack(mount, horseIdle(t)) },
@@ -472,7 +472,7 @@ function catapult(): UnitArt {
   const base: Pose = { r: { "c.arm": [4, 0, 0] }, f: { loaded: 1 } };
   return {
     id: "catapult", name: "Catapult", role: "Slow siege engine that hurls stones",
-    cell: [92, 82], anchor: [46, 56], shadowR: 30,
+    cell: [120, 107], anchor: [60, 73], shadowR: 30,
     model: { bones, parts },
     anims: [
       { name: "idle", label: "Idle", frames: 2, fps: 3, loop: true, pose: (t) => stack(base, { r: { "c.flag": [0, 0, t < 0.5 ? -5 : 6] } }) },
@@ -521,7 +521,7 @@ function tree(kind: "oak" | "pine", seed: number): UnitArt {
         ];
   return {
     id: `${kind}${seed}`, name: kind === "oak" ? "Oak" : "Pine", role: "Lumber",
-    cell: [64, 72], anchor: [32, 58], shadowR: 22, dirs: 1,
+    cell: [84, 94], anchor: [42, 76], shadowR: 22, dirs: 1,
     model: { bones: [{ name: "t", parent: null, at: [0, 0, 0] }], parts },
     anims: [{ name: "still", label: "Still", frames: 1, fps: 1, loop: true, pose: () => ({}) }],
   };

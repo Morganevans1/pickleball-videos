@@ -59,22 +59,29 @@ figcaption{font-size:15px;color:var(--muted);margin-top:6px}
 .stage{display:block;image-rendering:pixelated;border-radius:6px;background:#3d7a2e}
 .section-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 24px;margin-bottom:18px}
 .section-head p{color:var(--muted);max-width:62ch}
-.compass{display:grid;grid-template-columns:repeat(3,max-content);gap:10px;justify-content:center}
+.compass{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:1000px;margin:0 auto;width:100%}
 .compass figure{text-align:center}
-.compass .hub{display:grid;place-items:center;text-align:center;padding:10px;border:1px dashed var(--edge);border-radius:10px;color:var(--muted)}
-.compass .hub b{display:block;font:800 22px/1.1 Alegreya,Georgia,serif;color:var(--ink)}
-.dirs-ui{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:start}
-.pickers{display:grid;gap:14px}
+.compass .face{display:block;width:100%;padding:4px;border-radius:10px;background:transparent;border:2px solid transparent}
+.compass .face:hover{background:#3a2a1d}
+.compass .face[aria-pressed=true]{background:transparent;border-color:var(--brass);color:var(--ink);font-weight:400}
+.compass canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:6px;background:#3d7a2e}
+.compass figcaption{margin-top:4px}
+.compass .hub{grid-area:2/2/5/5;display:grid;place-content:center;text-align:center;padding:10px;border:1px dashed var(--edge);border-radius:10px;color:var(--muted)}
+.compass .hub b{display:block;font:800 clamp(22px,3vw,32px)/1.1 Alegreya,Georgia,serif;color:var(--ink)}
+.dirs-ui{display:grid;gap:24px}
+.pickers{display:flex;flex-wrap:wrap;gap:14px 28px}
+#facing-now{display:grid;place-items:center;min-width:4.5ch;padding:0 6px;font-weight:700;border-left:1px solid var(--edge);border-right:1px solid var(--edge);font-variant-numeric:tabular-nums}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .steps figure{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:14px}
 .steps h3{font-size:20px;margin:10px 0 4px}
 .steps p{color:var(--muted);font-size:15px}
 .steps canvas{width:100%;height:auto;image-rendering:pixelated;border-radius:6px}
 .sheet{margin-top:22px;background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:14px}
-.scroll{overflow-x:auto}
+.scroll{overflow:auto;max-height:min(720px,80vh)}
 .sheet canvas{display:block;image-rendering:pixelated}
 .note{color:var(--muted);font-size:15px;border-top:1px solid var(--edge);padding-top:16px}
-@media (max-width:860px){.top .wrap{grid-template-columns:1fr}.dirs-ui{grid-template-columns:1fr}.steps{grid-template-columns:1fr}}
+@media (max-width:860px){.top .wrap{grid-template-columns:1fr}.steps{grid-template-columns:1fr}}
+@media (max-width:600px){.compass{gap:4px}.compass .face{padding:1px;border-radius:6px}.compass figcaption{font-size:12px}}
 @media (max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.strip{gap:10px}}
 @media (prefers-reduced-motion:reduce){.meter i{transition:none}}
 </style>
@@ -84,11 +91,11 @@ figcaption{font-size:15px;color:var(--muted);margin-top:6px}
   <div class="wrap">
     <div>
       <h1>Unit art preview</h1>
-      <p class="lede">The five units for the one-level demo. Each one is a small 3D model built in code, then rendered into pixel-art sprites when the game loads: eight facings, every animation, in any team colour.</p>
+      <p class="lede">The five units for the one-level demo. Each one is a small 3D model built in code, then rendered into pixel-art sprites when the game loads: sixteen facings, every animation, in any team colour.</p>
     </div>
     <dl class="stats">
       <div><dt>Units</dt><dd>5</dd></div>
-      <div><dt>Facings</dt><dd>8</dd></div>
+      <div><dt>Facings</dt><dd>16</dd></div>
       <div><dt>Frames</dt><dd id="st-frames">…</dd></div>
       <div><dt>Bake time</dt><dd id="st-ms">…</dd></div>
     </dl>
@@ -114,15 +121,15 @@ figcaption{font-size:15px;color:var(--muted);margin-top:6px}
   <section class="band"><div class="wrap">
     <div class="section-head">
       <h2>The muster roll</h2>
-      <p>Every animation each unit has in the demo. Pick a facing, a team colour or a zoom above; the stages are the real in-game grass.</p>
+      <p>Every animation each unit has in the demo. Pick a facing, a team colour or a zoom above. 2× is game size, and the stages are the real in-game grass.</p>
     </div>
     <div class="roster" id="roster"></div>
   </div></section>
 
   <section class="band"><div class="wrap">
     <div class="section-head">
-      <h2>All eight facings</h2>
-      <p>Because the models are 3D, every direction is rendered for real rather than mirrored, so shields stay on the left arm and light always falls from the same side.</p>
+      <h2>All sixteen facings</h2>
+      <p>Because the models are 3D, every direction is rendered for real rather than mirrored, so shields stay on the left arm and light always falls from the same side. Sixteen facings, one every 22.5°, make turns and diagonal marches look smooth. Click a facing to use it everywhere on the page.</p>
     </div>
     <div class="dirs-ui">
       <div class="pickers">
