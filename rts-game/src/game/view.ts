@@ -6,6 +6,7 @@ import { Layer, Sheet, frameAt, sheetCanvas } from "../art/bake";
 import { hash3 } from "../art/math";
 import { Assets } from "./assets";
 import { BUILDINGS, BuildingKind, DT, MAP, TILE } from "./data";
+import { FxBank, FxName } from "./fx";
 import { WORLD, minimapColors, paintGround } from "./ground";
 import { T, idx } from "./map";
 import { Building, GEvent, Game, Mine, Projectile, Thing, Unit } from "./world";
@@ -18,6 +19,8 @@ interface Particle {
   t0: number; life: number; color: string; size: number;
 }
 interface Floater { x: number; y: number; text: string; color: string; t0: number }
+/** A baked pixelfx effect playing at a spot on the ground. */
+interface Effect { name: FxName; x: number; y: number; t0: number; flip: boolean }
 
 export interface Overlay {
   /** Entities to mark as selected. */
@@ -54,6 +57,8 @@ export class View {
   particles: Particle[] = [];
   floaters: Floater[] = [];
   pings: { x: number; y: number; t0: number; color: string }[] = [];
+  effects: Effect[] = [];
+  fx = new FxBank();
   now = 0; // render clock (seconds of game time, interpolated)
   wall = 0; // real seconds, for effects that run while paused
   game!: Game;
@@ -76,7 +81,7 @@ export class View {
   setGame(game: Game, pid: number) {
     this.game = game;
     this.pid = pid;
-    this.particles = []; this.floaters = []; this.pings = [];
+    this.particles = []; this.floaters = []; this.pings = []; this.effects = [];
     if (this.groundDirty) return; // every battle is fought on the same map
     const g = paintGround(game.map);
     const img = new ImageData(new Uint8ClampedArray(g.pixels.buffer as ArrayBuffer), WORLD, WORLD);
@@ -180,9 +185,15 @@ export class View {
     const R = Math.random;
     switch (e.fx) {
       case "hit":
+        if (e.kind !== "building" && this.fx.ready("spark")) { this.effect("spark", x + (R() - 0.5) * 6, y + 6, R() < 0.5); break; }
         for (let k = 0; k < 4; k++) this.add("spark", x, y + 4, 10 + R() * 8, (R() - 0.5) * 60, (R() - 0.5) * 30, 30 + R() * 40, 0.25, e.kind === "building" ? "#d8c9a8" : "#fff2c4", 1);
         break;
       case "impact":
+        if (this.fx.ready("impact")) {
+          this.effect("impact", x, y + 6, R() < 0.5);
+          for (let k = 0; k < 4; k++) this.add("debris", x, y, 4, (R() - 0.5) * 90, (R() - 0.5) * 50, 50 + R() * 50, 0.6, "#6e665c", 2);
+          break;
+        }
         for (let k = 0; k < 10; k++) this.add("dust", x + (R() - 0.5) * 16, y + (R() - 0.5) * 10, 2, (R() - 0.5) * 30, (R() - 0.5) * 16, 10 + R() * 20, 0.9, "#8a7458", 3);
         for (let k = 0; k < 6; k++) this.add("debris", x, y, 4, (R() - 0.5) * 90, (R() - 0.5) * 50, 50 + R() * 50, 0.6, "#6e665c", 2);
         break;
@@ -190,6 +201,13 @@ export class View {
         for (let k = 0; k < 5; k++) this.add("dust", x + (R() - 0.5) * 10, y + 6, 2, (R() - 0.5) * 20, (R() - 0.5) * 8, 8, 0.8, "#9b8a6e", 2);
         break;
       case "collapse":
+        if (this.fx.ready("collapse")) {
+          // the explosion stands on the front of the building; dust spreads over the rest of its ground
+          const size = BUILDINGS[e.kind as BuildingKind]?.size ?? 3;
+          this.effect("collapse", x, y + size * 8, R() < 0.5);
+          for (let k = 0; k < 20; k++) this.add("dust", x + (R() - 0.5) * size * 26, y + (R() - 0.5) * size * 18, R() * 10, (R() - 0.5) * 40, (R() - 0.5) * 20, 10 + R() * 25, 1.6 + R(), R() < 0.5 ? "#8a7a64" : "#6d6254", 4);
+          break;
+        }
         for (let k = 0; k < 40; k++) this.add("dust", x + (R() - 0.5) * 70, y + (R() - 0.5) * 50, R() * 20, (R() - 0.5) * 40, (R() - 0.5) * 20, 10 + R() * 25, 1.6 + R(), R() < 0.5 ? "#8a7a64" : "#6d6254", 4);
         for (let k = 0; k < 24; k++) this.add("debris", x + (R() - 0.5) * 40, y + (R() - 0.5) * 30, 20, (R() - 0.5) * 140, (R() - 0.5) * 80, 60 + R() * 90, 0.9, R() < 0.5 ? "#5a4636" : "#7d776c", 2);
         break;
@@ -201,6 +219,7 @@ export class View {
         for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; this.add("glint", x + Math.cos(a) * 10, y + Math.sin(a) * 5 + 6, 4, -Math.sin(a) * 20, Math.cos(a) * 10, 30, 0.7, this.game.players[e.owner].color, 1); }
         break;
       case "research":
+        if (this.fx.ready("research")) { this.effect("research", x, y - 18, false); break; }
         for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; this.add("glint", x + Math.cos(a) * 30, y + Math.sin(a) * 18, 10, Math.cos(a) * 20, Math.sin(a) * 12, 40, 1.1, "#ffd76e", 1); }
         break;
       case "felled":
@@ -224,6 +243,11 @@ export class View {
       default:
         break;
     }
+  }
+
+  private effect(name: FxName, x: number, y: number, flip: boolean) {
+    if (this.effects.length > 80) return;
+    this.effects.push({ name, x, y, t0: this.wall, flip });
   }
 
   ping(wx: number, wy: number, color: string) {
@@ -254,6 +278,8 @@ export class View {
   draw(alpha: number, ov: Overlay, wallDt: number) {
     const g = this.game, b = this.b;
     this.wall += wallDt;
+    // bake the pixelfx effects a little at a time (a few frames' worth of spare time after load)
+    if (!this.fx.done) this.fx.work(4);
     this.now = g.time + alpha * DT;
     this.reveal = ov.reveal;
     this.cx = Math.round(this.camX); this.cy = Math.round(this.camY);
@@ -357,7 +383,9 @@ export class View {
 
     this.drawProjectiles(g.projectiles);
     this.ambient(alpha);
+    this.drawFires();
     this.drawParticles(wallDt);
+    this.drawEffects();
     if (ov.place) this.drawPlacement(ov.place);
     this.drawBars(ov, alpha);
     this.drawRally(ov);
@@ -428,10 +456,36 @@ export class View {
         for (let k = 0; k < n; k++) {
           const hx = x + (hash3(bl.id, k, 1, 2) - 0.5) * bl.size * 22, hz = 14 + hash3(bl.id, k, 2, 2) * bl.size * 10;
           if (R() < 0.08) this.add("smoke", hx, y + (hash3(bl.id, k, 3, 2) - 0.6) * bl.size * 10, hz, (R() - 0.3) * 6, 0, 16, 2.2, frac < 0.35 ? "#4a4440" : "#7d7670", 3);
-          if (frac < 0.35 && R() < 0.3) this.add("fire", hx + (R() - 0.5) * 6, y + (hash3(bl.id, k, 3, 2) - 0.6) * bl.size * 10, hz - 4, 0, 0, 18 + R() * 12, 0.45, R() < 0.5 ? "#ff9a2a" : "#ffd36a", 2);
+          if (frac < 0.35 && R() < 0.3 && !this.fx.ready("fireS")) this.add("fire", hx + (R() - 0.5) * 6, y + (hash3(bl.id, k, 3, 2) - 0.6) * bl.size * 10, hz - 4, 0, 0, 18 + R() * 12, 0.45, R() < 0.5 ? "#ff9a2a" : "#ffd36a", 2);
         }
       }
     }
+  }
+
+  /** Flames on the roofs of badly damaged buildings: small under 55% health, big under 30%. */
+  private drawFires() {
+    if (!this.fx.ready("fireS") || !this.fx.ready("fireL")) return;
+    const g = this.game, b = this.b;
+    for (const bl of g.buildings) {
+      const frac = bl.hp / bl.maxHp;
+      if (frac >= 0.55 || !(bl.built || bl.progress > 0.3) || !this.visible(bl)) continue;
+      const x = bl.cx * TILE, y = bl.cy * TILE;
+      if (x < this.cx - 80 || x > this.cx + this.vw + 80 || y < this.cy - 40 || y > this.cy + this.vh + 120) continue;
+      const big = frac < 0.3, n = big ? Math.min(3, bl.size) : 1;
+      for (let k = 0; k < n; k++) {
+        // the same spots the smoke rises from
+        const hx = x + (hash3(bl.id, k, 1, 2) - 0.5) * bl.size * 22, hz = 14 + hash3(bl.id, k, 2, 2) * bl.size * 10;
+        const hy = y + (hash3(bl.id, k, 3, 2) - 0.6) * bl.size * 10;
+        this.fx.draw(b, big ? "fireL" : "fireS", this.wall + hash3(bl.id, k, 4, 2) * 3, hx - this.cx, hy - hz - this.cy, hash3(bl.id, k, 5, 2) < 0.5);
+      }
+    }
+  }
+
+  /** Explosions, impacts and sparks baked from pixelfx. */
+  private drawEffects() {
+    if (!this.effects.length) return;
+    const b = this.b;
+    this.effects = this.effects.filter((e) => this.fx.draw(b, e.name, this.wall - e.t0, e.x - this.cx, e.y - this.cy, e.flip));
   }
 
   private drawParticles(dt: number) {

@@ -58,6 +58,8 @@ function frameImage(s: Sheet, color: string, anim: string, dir: number): string 
   return url;
 }
 
+const HELD = ["Shift", "Alt", "Control", "Meta", " "];
+
 export class UI {
   sel: number[] = [];
   groups = new Map<number, number[]>();
@@ -75,7 +77,15 @@ export class UI {
   private hinted = new Set<string>();
   private pan: { x: number; y: number; cx: number; cy: number } | null = null;
   private keys = new Set<string>();
+  /** Modifier keys held down (Shift, Alt, Control, Meta, Space), so they also work with finger taps. */
+  private held = new Set<string>();
   private lastClick = { t: 0, id: 0 };
+  private rightAt = 0; // when the last right-button press came, to pair it with its contextmenu event
+  private ctxAt = 0;
+  private space = { at: 0, used: false };
+  private wheel = { z0: 0, sum: 0, at: 0, smoothUntil: 0 };
+  private lastMouse = { x: -1, y: -1 };
+  private touchAt = 0; // when a finger last touched or lifted
   private lastGroupKey = { t: 0, n: 0 };
   private mmDrag = false;
   private cardKeys = new Map<string, Btn>();
@@ -189,42 +199,80 @@ export class UI {
 
   private bind() {
     const c = this.canvas;
-    c.addEventListener("contextmenu", (e) => e.preventDefault());
+    c.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      // An iPad trackpad's two-finger click (and Control-click there) arrives only as this event, with no
+      // right-button press before it. Elsewhere it follows the right-button press, which already gave the order.
+      if (this.touch || !this.host.playing() || performance.now() - this.rightAt < 700) return;
+      this.ctxAt = performance.now();
+      const [x, y] = this.local(e);
+      this.mx = x; this.my = y; this.inside = true;
+      this.rightClick(x, y, this.shift(e));
+    });
     c.addEventListener("mousedown", (e) => this.onDown(e));
     window.addEventListener("mousemove", (e) => this.onMove(e));
     window.addEventListener("mouseup", (e) => this.onUp(e));
     c.addEventListener("mouseleave", () => { this.inside = false; });
     c.addEventListener("mouseenter", () => { this.inside = true; });
-    c.addEventListener("wheel", (e) => {
+    c.addEventListener("wheel", (e) => { e.preventDefault(); this.onWheel(e); }, { passive: false });
+    // Safari's own pinch events: a pinch on an iPad (or Mac) trackpad zooms. A pinch with fingers on the
+    // screen is handled by the touch controls, so it is left alone here.
+    let pinch0 = 0;
+    const gz = (e: Event) => (e as Event & { scale?: number }).scale ?? 1;
+    document.addEventListener("gesturestart", (e) => {
       e.preventDefault();
-      if (!this.host.playing()) return;
-      const v = this.host.view, i = ZOOMS.indexOf(v.zoom);
-      const next = ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, (i < 0 ? 2 : i) + (e.deltaY < 0 ? 1 : -1)))];
-      const r = c.getBoundingClientRect();
-      if (next !== v.zoom) v.setZoom(next, e.clientX - r.left, e.clientY - r.top);
-    }, { passive: false });
-    window.addEventListener("keydown", (e) => this.onKey(e));
-    window.addEventListener("keyup", (e) => this.keys.delete(e.key));
-    window.addEventListener("blur", () => { this.keys.clear(); this.inside = false; });
+      pinch0 = this.host.playing() && !this.touchIn.active ? this.host.view.zoom : 0;
+    });
+    document.addEventListener("gesturechange", (e) => {
+      e.preventDefault();
+      if (!pinch0 || this.touchIn.active) return;
+      this.zoomTo(pinch0 * gz(e));
+    });
+    document.addEventListener("gestureend", (e) => { e.preventDefault(); pinch0 = 0; });
+    window.addEventListener("keydown", (e) => {
+      if (HELD.includes(e.key)) this.held.add(e.key);
+      this.onKey(e);
+    });
+    window.addEventListener("keyup", (e) => {
+      this.keys.delete(e.key);
+      this.held.delete(e.key);
+      if (e.key === " ") this.spaceUp();
+    });
+    window.addEventListener("blur", () => { this.keys.clear(); this.held.clear(); this.inside = false; this.pan = null; });
     // which kind of pointer the player is using right now
+    const fingers = () => { this.touchAt = performance.now(); };
+    window.addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") fingers(); }, true);
     window.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse") fingers();
       this.setTouch(e.pointerType !== "mouse");
       if (this.touch && !(e.target as HTMLElement)?.closest?.(".cbtn")) this.hideTip();
     }, true);
-    window.addEventListener("pointermove", (e) => { if (this.touch && e.pointerType === "mouse" && (e.movementX || e.movementY)) this.setTouch(false); });
+    // A mouse or trackpad pointer that moves takes over from the fingers (Safari doesn't always fill in
+    // movementX). Browsers may also send a mouse move of their own where a finger tapped: ignore those.
+    window.addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "mouse") return;
+      const m = this.lastMouse, moved = m.x >= 0 && Math.hypot(e.clientX - m.x, e.clientY - m.y) > 3;
+      m.x = e.clientX; m.y = e.clientY;
+      if (this.touch && moved && performance.now() - this.touchAt > 1000) this.setTouch(false);
+    });
     // minimap: click or drag to look; right-click to send the selection; in a target mode, choose a spot
     const mmLook = (e: PointerEvent) => {
       const [tx, ty] = this.mmTile(e);
       this.host.view.centerOn(Math.max(0, Math.min(MAP, tx + 0.5)), Math.max(0, Math.min(MAP, ty + 0.5)));
     };
-    this.mm.addEventListener("contextmenu", (e) => e.preventDefault());
+    this.mm.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      if (this.touch || !this.host.playing() || performance.now() - this.rightAt < 700) return;
+      const [tx, ty] = this.mmTile(e);
+      this.orderAt(tx, ty, undefined, this.shift(e));
+    });
     this.mm.addEventListener("pointerdown", (e) => {
       if (!this.host.playing()) return;
       e.preventDefault();
       const [tx, ty] = this.mmTile(e);
-      if (e.button === 2) { this.orderAt(tx, ty, undefined, e.shiftKey); return; }
+      if (e.button === 2 || (e.button === 0 && e.altKey)) { this.rightAt = performance.now(); this.orderAt(tx, ty, undefined, this.shift(e)); return; }
       if (e.button !== 0) return;
-      if (this.mode && this.mode.t !== "build") { this.execMode(tx, ty, undefined, e.shiftKey); return; }
+      if (this.mode && this.mode.t !== "build") { this.execMode(tx, ty, undefined, this.shift(e)); return; }
       this.mmDrag = true;
       try { this.mm.setPointerCapture(e.pointerId); } catch { /* ignore */ }
       mmLook(e);
@@ -258,21 +306,93 @@ export class UI {
     this.host.sound.unlock();
     const [x, y] = this.local(e);
     this.mx = x; this.my = y; this.inside = true;
-    if (e.button === 1) { e.preventDefault(); this.pan = { x, y, cx: this.host.view.camX, cy: this.host.view.camY }; return; }
-    if (e.button === 2) {
-      if (this.mode) { this.mode = null; this.cardSig = ""; return; }
-      const [wx, wy] = this.host.view.toWorld(x, y);
-      this.orderAt(Math.floor(wx / TILE), Math.floor(wy / TILE), this.host.view.pick(x, y, 1), e.shiftKey, wx, wy);
+    // middle button, or Space held: drag the map
+    if (e.button === 1 || (e.button === 0 && this.held.has(" "))) {
+      e.preventDefault();
+      this.space.used = true;
+      this.pan = { x, y, cx: this.host.view.camX, cy: this.host.view.camY };
+      return;
+    }
+    // right button, or Option-click for a trackpad
+    if (e.button === 2 || (e.button === 0 && e.altKey)) {
+      e.preventDefault();
+      if (e.button === 2 && performance.now() - this.ctxAt < 150) return; // its contextmenu event came first and gave the order
+      this.rightAt = performance.now();
+      this.rightClick(x, y, this.shift(e));
       return;
     }
     if (e.button !== 0) return;
     if (this.mode) {
       const [wx, wy] = this.host.view.toWorld(x, y);
-      if (this.mode.t === "build") { this.placeBuilding(e.shiftKey); return; }
-      this.execMode(Math.floor(wx / TILE), Math.floor(wy / TILE), this.host.view.pick(x, y, 1), e.shiftKey, wx, wy);
+      if (this.mode.t === "build") { this.placeBuilding(this.shift(e)); return; }
+      this.execMode(Math.floor(wx / TILE), Math.floor(wy / TILE), this.host.view.pick(x, y, 1), this.shift(e), wx, wy);
       return;
     }
     this.drag = { x, y, moved: false };
+  }
+
+  /** A right-click at (x, y): cancel a targeting mode, or give the obvious order. */
+  private rightClick(x: number, y: number, queue: boolean) {
+    if (this.mode) { this.mode = null; this.cardSig = ""; return; }
+    const [wx, wy] = this.host.view.toWorld(x, y);
+    this.orderAt(Math.floor(wx / TILE), Math.floor(wy / TILE), this.host.view.pick(x, y, 1), queue, wx, wy);
+  }
+
+  /** Is Shift down? Read from the event, and from the keyboard for finger taps, which may not carry it. */
+  shift(e?: { shiftKey?: boolean }): boolean { return !!e?.shiftKey || this.held.has("Shift"); }
+
+  /**
+   * The wheel. A trackpad's two-finger scroll moves the map; a pinch (which browsers send as a wheel with
+   * Ctrl), Option + scroll, or the notches of a mouse wheel zoom. Trackpads are told apart by their small,
+   * fractional or sideways steps; once a scroll looks like one, the rest of it pans too.
+   */
+  private onWheel(e: WheelEvent) {
+    if (!this.host.playing()) return;
+    this.host.sound.unlock();
+    const v = this.host.view, now = performance.now();
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? this.canvas.clientHeight : 1;
+    let dx = e.deltaX * unit, dy = e.deltaY * unit;
+    const zoomKey = e.ctrlKey || e.metaKey || e.altKey || this.held.has("Alt");
+    const smooth = dx !== 0 || dy % 1 !== 0 || Math.abs(dy) < 40 || now < this.wheel.smoothUntil;
+    if (smooth && !zoomKey) {
+      this.wheel.smoothUntil = now + 350;
+      if (this.shift(e) && !dx) { dx = dy; dy = 0; }
+      v.camX += (dx * v.dpr) / v.zoom;
+      v.camY += (dy * v.dpr) / v.zoom;
+      v.clampCamera();
+      return;
+    }
+    const [x, y] = this.local(e);
+    if (!smooth) { this.zoomStep(dy < 0 ? 1 : -1, x, y); return; } // a mouse-wheel notch: one step
+    // A pinch or an Option-scroll comes as many small steps. Follow the whole movement, as the browsers do for
+    // pinches (each 100 of deltaY is a factor of e), and snap to the nearest zoom step.
+    const w = this.wheel;
+    if (now - w.at > 300) { w.z0 = v.zoom; w.sum = 0; }
+    w.at = now;
+    w.sum += dy;
+    this.zoomTo(w.z0 * Math.exp(-w.sum / (e.ctrlKey ? 100 : 250)), x, y);
+  }
+
+  /** Zoom one step in (+1) or out (-1), keeping the point (x, y) on the canvas still. */
+  private zoomStep(dir: number, x?: number, y?: number) {
+    const v = this.host.view, i = ZOOMS.indexOf(v.zoom);
+    const next = ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, (i < 0 ? 2 : i) + dir))];
+    if (next !== v.zoom) v.setZoom(next, x, y);
+  }
+
+  /** Zoom to the step nearest `want`, keeping the point (x, y) still (by default, the one under the pointer). */
+  private zoomTo(want: number, x = this.inside ? this.mx : undefined, y = this.inside ? this.my : undefined) {
+    const v = this.host.view;
+    const z = ZOOMS.reduce((best, k) => (Math.abs(Math.log(k / want)) < Math.abs(Math.log(best / want)) ? k : best), ZOOMS[0]);
+    if (z !== v.zoom) v.setZoom(z, x, y);
+  }
+
+  /** Space let go: a quick tap that didn't drag the map looks at the latest alert. */
+  private spaceUp() {
+    const s = this.space;
+    if (!s.used && performance.now() - s.at < 500 && this.host.playing() && this.lastAlert) this.host.view.centerOn(this.lastAlert[0], this.lastAlert[1]);
+    s.used = true;
+    if (this.pan && !this.drag) this.pan = null;
   }
 
   private onMove(e: MouseEvent) {
@@ -289,25 +409,29 @@ export class UI {
   }
 
   private onUp(e: MouseEvent) {
-    if (e.button === 1) { this.pan = null; return; }
+    if (this.pan && (e.button === 1 || e.button === 0)) { this.pan = null; return; }
     if (e.button !== 0 || !this.drag) return;
     const d = this.drag;
     this.drag = null;
     if (!this.host.playing()) return;
     const [x, y] = this.local(e);
-    if (d.moved) { this.boxSelect(d.x, d.y, x, y, e.shiftKey); return; }
+    const shift = this.shift(e);
+    if (d.moved) { this.boxSelect(d.x, d.y, x, y, shift); return; }
     const t = this.host.view.pick(x, y, 1);
-    if (!t) { if (!e.shiftKey) this.select([]); return; }
+    if (!t) { if (!shift) this.select([]); return; }
     const now = performance.now();
     const dbl = now - this.lastClick.t < 320 && this.lastClick.id === t.id;
     this.lastClick = { t: now, id: t.id };
     if ((dbl || e.ctrlKey) && t instanceof Unit && t.owner === PID) { this.selectKind(t); return; }
-    if (e.shiftKey && t instanceof Unit && t.owner === PID && this.myUnits().length === this.sel.length) {
-      const has = this.sel.includes(t.id);
-      this.select(has ? this.sel.filter((i) => i !== t.id) : [...this.sel, t.id], !has);
-      return;
-    }
+    if (shift && t instanceof Unit && t.owner === PID) { this.toggle(t); return; }
     this.select([t.id]);
+  }
+
+  /** Shift-click or Shift-tap on one of your units: add it to the selected units, or take it out. */
+  toggle(t: Unit) {
+    if (this.myUnits().length !== this.sel.length) { this.select([t.id]); return; }
+    const has = this.sel.includes(t.id);
+    this.select(has ? this.sel.filter((i) => i !== t.id) : [...this.sel, t.id], !has);
   }
 
   /** Every unit of this one's kind that is on screen. */
@@ -434,7 +558,9 @@ export class UI {
     if ((e.target as HTMLElement)?.tagName === "INPUT") return;
     this.host.sound.unlock();
     if (this.host.playing()) this.updateCard(); // a hotkey right after a click must see the new card
-    const k = e.key;
+    // The iPad's Magic Keyboard has no Esc or F-keys: the key left of 1 (` ~) stands in for Esc.
+    const k = e.code === "Backquote" && !e.shiftKey ? "Escape" : e.key;
+    if (k === "Escape" && e.code === "Backquote") e.preventDefault();
     if (k === "F10" || (k === "Escape" && !this.mode && this.page === "main" && !this.cancelKey())) {
       e.preventDefault();
       this.host.openMenu();
@@ -450,7 +576,8 @@ export class UI {
       return;
     }
     if (k === "Enter") { $("cheat").hidden = false; ($("cheat-in") as HTMLInputElement).focus(); e.preventDefault(); return; }
-    if (k === " ") { e.preventDefault(); if (this.lastAlert) this.host.view.centerOn(this.lastAlert[0], this.lastAlert[1]); return; }
+    // Space: tap it to look at the latest alert; hold it and drag to move the map
+    if (k === " ") { e.preventDefault(); if (!e.repeat) this.space = { at: performance.now(), used: false }; return; }
     if (k === ".") { this.nextIdle(); return; }
     if (k === "+" || k === "=" || k === "-" || k === "_") {
       const v = this.host.view, i = ZOOMS.indexOf(v.zoom);
@@ -460,7 +587,7 @@ export class UI {
     const digit = e.code.startsWith("Digit") ? Number(e.code.slice(5)) : NaN;
     if (digit >= 1 && digit <= 9) {
       e.preventDefault();
-      if (e.ctrlKey || e.metaKey) {
+      if (e.ctrlKey || e.metaKey || e.altKey) {
         const ids = this.myUnits().map((u) => u.id);
         if (ids.length) { this.groups.set(digit, ids); this.message(`Group ${digit} set`); }
         return;
@@ -473,7 +600,7 @@ export class UI {
         if (us.length) this.host.view.centerOn(us.reduce((s, u) => s + u.x, 0) / us.length, us.reduce((s, u) => s + u.y, 0) / us.length);
       }
       this.lastGroupKey = { t: now, n: digit };
-      this.select(e.shiftKey ? [...new Set([...this.sel, ...ids])] : ids);
+      this.select(this.shift(e) ? [...new Set([...this.sel, ...ids])] : ids);
       return;
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -500,7 +627,15 @@ export class UI {
   private bindTouchBar() {
     const army = () => this.g.units.filter((u) => u.owner === PID && u.kind !== "worker" && !u.hidden);
     let armyAt = 0;
-    $("tb-army").addEventListener("click", () => {
+    // These act when the finger lifts, not on the click that follows it: some browsers send no click for the
+    // second of two quick taps (they take it for a double-tap), and "tap twice" needs both.
+    const onTap = (id: string, fn: () => void) => {
+      const el = $(id);
+      let upAt = 0;
+      el.addEventListener("pointerup", (e) => { if (e.button > 0) return; upAt = performance.now(); fn(); });
+      el.addEventListener("click", () => { if (performance.now() - upAt > 600) fn(); }); // a click with no pointer
+    };
+    onTap("tb-army", () => {
       const us = army();
       if (!us.length) { this.message("You have no soldiers yet. Train them at a Barracks."); this.host.sound.play("error"); return; }
       const again = performance.now() - armyAt < 450;
@@ -508,11 +643,11 @@ export class UI {
       this.select(us.map((u) => u.id));
       if (again) this.host.view.centerOn(us.reduce((s, u) => s + u.x, 0) / us.length, us.reduce((s, u) => s + u.y, 0) / us.length);
     });
-    $("tb-box").addEventListener("click", () => {
+    onTap("tb-box", () => {
       this.touchIn.setBoxMode(!this.touchIn.boxMode);
       if (this.touchIn.boxMode) this.hint("box");
     });
-    $("tb-alert").addEventListener("click", () => {
+    onTap("tb-alert", () => {
       if (this.lastAlert) this.host.view.centerOn(this.lastAlert[0], this.lastAlert[1]);
       else this.message("Nothing to look at yet.");
     });

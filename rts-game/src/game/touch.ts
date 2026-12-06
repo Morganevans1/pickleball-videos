@@ -7,6 +7,7 @@
 //   pinch                   zoom (and scroll)
 //   press and hold, drag    draw a selection box (or turn on Box in the side bar and just drag)
 //   building plans          drag the plan where it should stand, then tap it
+//   Shift held (keyboard)   a tap adds a unit to the selection or takes it out, an order is queued, a box adds
 //
 // A mouse keeps working exactly as before: every handler here ignores pointerType "mouse".
 
@@ -48,6 +49,9 @@ export class TouchInput {
     for (const type of ["touchstart", "touchmove", "touchend"]) c.addEventListener(type, (e) => e.preventDefault(), { passive: false });
     document.addEventListener("gesturestart", (e) => e.preventDefault());
   }
+
+  /** Are any fingers on the map? */
+  get active() { return this.pts.size > 0; }
 
   setBoxMode(on: boolean) {
     this.boxMode = on;
@@ -138,17 +142,18 @@ export class TouchInput {
     this.cancelHold();
     this.g = null;
     if (cancelled || !this.host.playing()) { this.ui.drag = null; return; }
+    const shift = this.ui.shift(e);
     switch (g.t) {
-      case "press": this.tap(g.x, g.y); break;
+      case "press": this.tap(g.x, g.y, shift); break;
       case "box":
         this.ui.drag = null;
-        if (g.moved) this.ui.boxSelect(g.x, g.y, p.x, p.y, false);
+        if (g.moved) this.ui.boxSelect(g.x, g.y, p.x, p.y, shift);
         else this.holdRelease(g.x, g.y);
         if (this.boxMode) this.setBoxMode(false);
         break;
       case "plan":
         if (g.moved) this.ui.hint("plan");
-        else this.ui.placeBuilding(false); // a tap on the plan builds it
+        else this.ui.placeBuilding(shift); // a tap on the plan builds it (with Shift, keep placing more)
         break;
       default: break;
     }
@@ -189,21 +194,21 @@ export class TouchInput {
     return tx >= pl.x - 1 && tx <= pl.x + s && ty >= pl.y - 1 && ty <= pl.y + s;
   }
 
-  private tap(x: number, y: number) {
+  private tap(x: number, y: number, shift: boolean) {
     const ui = this.ui, v = this.host.view;
     const [wx, wy] = v.toWorld(x, y);
     const tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE);
     // a building plan: tap it to build, tap elsewhere to move it there
     if (ui.mode?.t === "build") {
-      if (this.onPlan({ x, y })) ui.placeBuilding(false);
+      if (this.onPlan({ x, y })) ui.placeBuilding(shift);
       else { ui.mx = x; ui.my = y; }
       return;
     }
     const t = v.pick(x, y, 1);
-    if (ui.mode) { ui.execMode(tx, ty, t, false, wx, wy); return; }
+    if (ui.mode) { ui.execMode(tx, ty, t, shift, wx, wy); return; }
     const now = performance.now();
     const mine = !!t && t.owner === PID;
-    if (t instanceof Unit && mine && this.lastTap.id === t.id && now - this.lastTap.at < DOUBLE_MS) {
+    if (t instanceof Unit && mine && !shift && this.lastTap.id === t.id && now - this.lastTap.at < DOUBLE_MS) {
       ui.selectKind(t);
       this.lastTap = { at: 0, id: 0 };
       return;
@@ -212,11 +217,12 @@ export class TouchInput {
     const units = ui.myUnits();
     if (mine) {
       // workers selected and an unfinished building of yours tapped: they go and help build it
-      if (t instanceof Building && !t.built && units.some((u) => u.kind === "worker")) { ui.orderAt(tx, ty, t, false, wx, wy); return; }
+      if (t instanceof Building && !t.built && units.some((u) => u.kind === "worker")) { ui.orderAt(tx, ty, t, shift, wx, wy); return; }
+      if (shift && t instanceof Unit) { ui.toggle(t); return; }
       ui.select([t!.id]);
       return;
     }
-    if (units.length) { ui.orderAt(tx, ty, t, false, wx, wy); return; }
+    if (units.length) { ui.orderAt(tx, ty, t, shift, wx, wy); return; }
     ui.select(t ? [t.id] : []);
   }
 }

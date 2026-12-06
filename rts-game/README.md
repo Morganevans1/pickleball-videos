@@ -2,7 +2,7 @@
 
 A one-level, original medieval-fantasy real-time strategy game that runs in the browser. You hold the south-west of a river valley. The Red Barony holds the north-east. Between you are two fords and, on a sandbar in the river, the richest gold mine in the land. Raze every building of the Red Barony while keeping at least one of your own standing.
 
-The whole game is one self-contained HTML file. It has no engine, no image files and no audio files. The units, buildings and terrain are modelled and rendered into pixel art when the page loads, and the sound and music are synthesised as they play.
+The whole game is one self-contained HTML file. It has no engine, no image files and no audio files. The units, buildings and terrain are modelled and rendered into pixel art when the page loads, and the sound and music are synthesised as they play. Explosions, fire and hit sparks come from [pixelfx](https://github.com/patch-gg/pixelfx) (MIT), simulated and baked into sprite frames in the first seconds after the page loads.
 
 ## Playing
 
@@ -27,21 +27,24 @@ On an iPad or other touchscreen:
 | Build | Select a worker, tap Build, choose a building, drag the plan into place, then tap the plan. |
 | Side bar | **Army** selects every soldier (tap twice to look at them). Hold **1**, **2** or **3** to keep the selection as a group, and tap it to select them. **Alert** looks at the latest trouble. |
 
-With a mouse and keyboard:
+With a mouse, or a trackpad, and a keyboard:
 
 | Input | Does |
 | --- | --- |
 | Left click / drag | Select a unit or building; drag a box for a group. Shift adds or removes. Double-click or Ctrl-click selects all of that kind on screen. |
-| Right click | The obvious order: move, attack, gather gold or lumber, return goods, repair. With a building selected it sets the rally point. |
+| Right click | The obvious order: move, attack, gather gold or lumber, return goods, repair. With a building selected it sets the rally point. On a trackpad, click with two fingers or Option-click. |
 | Shift + order | Queue the order after the current one. |
 | A, M, P, H, S | Attack-move, move, patrol, hold ground, stop. |
 | B, then a letter | With workers selected, open the build menu and choose a building, then click where it goes. |
 | Letters on a building | Train or research, using the key shown on each button. |
-| Ctrl + 1–9, then 1–9 | Make a control group, then select it. Press the number twice to look at it. |
+| Ctrl or Option + 1–9, then 1–9 | Make a control group, then select it. Press the number twice to look at it. |
 | . (full stop) | Select the next idle worker. |
-| Space | Jump to the latest alert. |
-| Arrows, screen edges, middle drag | Scroll. The mouse wheel and + / − zoom. Click or drag on the minimap. |
-| Esc / F10 | Cancel, or open the pause menu (sound, music, game speed, restart). |
+| Space | Tap it to jump to the latest alert. Hold it and drag to move the map. |
+| Two-finger scroll · pinch | On a trackpad, scroll the map · zoom. A mouse wheel, Option + scroll, and + / − zoom. |
+| Arrows, screen edges, middle drag | Scroll. Click or drag on the minimap. |
+| Esc / ` / F10 | Cancel, or open the pause menu (sound, music, game speed, restart). The iPad's Magic Keyboard has no Esc key: use ` (left of 1). |
+
+On an iPad with a Magic Keyboard, both sets work at once. Fingers use the touch controls; moving the trackpad pointer switches to the mouse controls (the side bar hides and hover tips appear); the keyboard works with either. Hold Shift while tapping with a finger to add a unit to the selection, queue an order, or add a box to the selection.
 | Enter | Open the cheat box. |
 
 ### What's in it
@@ -106,7 +109,8 @@ TypeScript and the Canvas 2D API, bundled by esbuild and inlined into one HTML f
 - `src/game/world.ts`: the simulation at a fixed 20 ticks a second. It covers orders, gathering, building, training, combat, projectiles, vision and victory.
 - `src/game/ai.ts`: the built-in AI. `commander.ts`: the Claude layer and the debrief prompt.
 - `src/game/view.ts`, `ground.ts`: drawing. The terrain is painted once. Sprites are depth-sorted and drawn with shadows, particles, health bars and smooth fog.
-- `src/game/ui.ts`, `icons.ts`, `game.html`: input, the command card, the info panel, the minimap and the screens. `touch.ts`: touch gestures; with a mouse, nothing changes.
+- `src/game/fx.ts`, `src/vendor/pixelfx/`: effects from pixelfx (MIT License, by Patch and Hugo Duprez; see the LICENSE there). A collapsing building explodes into fire and a smoke column, catapult stones thump into dust, blows and arrows throw sparks, research finishes in a gold burst, and badly damaged buildings burn on their roofs. pixelfx paints each effect pixel by pixel, so `fx.ts` plays each one through once, in 4 ms slices of spare time after the page loads, crops every frame and packs it into an atlas. Until an effect is ready, the view's own particles stand in.
+- `src/game/ui.ts`, `icons.ts`, `game.html`: input, the command card, the info panel, the minimap and the screens. `touch.ts`: touch gestures; with a mouse, nothing changes. The trackpad and keyboard handling (two-finger click, scroll, Safari's pinch events, Space, Shift with taps) is in `ui.ts`.
 - `src/game/audio.ts`: synthesised sound effects and generative music, built with Web Audio.
 - `src/preview/`: the unit art preview page (`dist/preview.html`).
 
