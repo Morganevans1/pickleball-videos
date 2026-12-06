@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elderford</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --oak0: #110b07; --oak1: #1d140d; --oak2: #2a1d13; --oak3: #3a2919;
+    --brass: #d1ad62; --brass2: #8d6c34; --brass3: #5c4421;
+    --parch: #efe3c4; --dim: #b9a786; --ink: #23170c;
+    --good: #6cf06c; --bad: #ff6a55; --blue: #2f6fe0; --red: #d0352b;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: #07060b; color: var(--parch); font: 15px/1.35 "Alegreya Sans", system-ui, sans-serif; overflow: hidden; }
+  body { user-select: none; -webkit-user-select: none; }
+  button { font: inherit; color: inherit; }
+  #app { position: fixed; inset: 0; display: grid; grid-template-rows: 38px 1fr 196px; }
+  #app.attract { grid-template-rows: 0 1fr 0; }
+  #app.attract #top, #app.attract #panel { visibility: hidden; }
+
+  .wood {
+    background:
+      repeating-linear-gradient(90deg, rgba(255,235,200,.018) 0 2px, transparent 2px 9px),
+      repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 1px, transparent 1px 23px),
+      linear-gradient(180deg, var(--oak3), var(--oak1));
+  }
+  .frame { border: 2px solid var(--brass2); border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(255,220,150,.12), inset 0 2px 10px rgba(0,0,0,.55), 0 0 0 1px #000; background: rgba(8,6,4,.55); }
+
+  /* ---------- top bar ---------- */
+  #top { display: flex; align-items: center; gap: 18px; padding: 0 12px; border-bottom: 2px solid var(--brass2); box-shadow: 0 2px 0 #000; z-index: 2; white-space: nowrap; }
+  .res { display: flex; align-items: center; gap: 6px; font: 700 17px "Alegreya Sans"; min-width: 82px; }
+  .res i { width: 22px; height: 22px; display: inline-block; }
+  .res.warn b { color: var(--bad); }
+  #idle-btn { display: flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 4px; border: 1px solid var(--brass3); background: rgba(0,0,0,.25); cursor: pointer; font-size: 14px; color: var(--dim); }
+  #idle-btn.has { color: #ffe08a; border-color: var(--brass2); }
+  #idle-btn:hover { background: rgba(255,220,150,.08); }
+  .grow { flex: 1; }
+  #clock { font: 700 16px "Alegreya Sans"; color: var(--dim); display: flex; gap: 5px; align-items: center; }
+  #clock i { width: 18px; height: 18px; display: inline-block; color: var(--dim); }
+  #cmdr { display: flex; align-items: center; gap: 8px; max-width: 46vw; overflow: hidden; font-size: 14px; padding: 3px 10px; border: 1px solid #6b2620; border-radius: 4px; background: rgba(90,20,16,.35); }
+  #cmdr .dot { width: 8px; height: 8px; border-radius: 50%; background: #e05a4a; flex: none; }
+  #cmdr.thinking .dot { animation: pulse 1s ease-in-out infinite; }
+  #cmdr.off { border-color: var(--brass3); background: rgba(0,0,0,.25); color: var(--dim); }
+  #cmdr.off .dot { background: #666; }
+  #cmdr .who { font-weight: 700; color: #ffb3a8; flex: none; }
+  #cmdr.off .who { color: var(--dim); }
+  #cmdr .what { overflow: hidden; text-overflow: ellipsis; font-style: italic; }
+  #cmdr button { flex: none; background: none; border: 1px solid var(--brass3); border-radius: 3px; padding: 0 6px; cursor: pointer; color: var(--dim); font-size: 12px; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  .btn.small { padding: 3px 12px; font-size: 14px; }
+
+  /* ---------- the battlefield ---------- */
+  #stage { position: relative; overflow: hidden; background: #07060b; }
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; cursor: default; }
+  #view.target { cursor: crosshair; }
+  #msgs { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: none; width: min(720px, 90%); }
+  .msg { font: 500 16px "Alegreya Sans"; text-shadow: 0 1px 0 #000, 0 0 6px #000, 0 0 2px #000; transition: opacity .6s; text-align: center; }
+  .msg.urgent { color: #ffab8f; font-weight: 700; }
+  .msg.good { color: #b8f0a0; }
+  .msg.taunt { font-style: italic; color: #f4d9d0; }
+  .msg.taunt b { color: #ff7d6b; font-style: normal; }
+  .msg .hint { color: var(--dim); font-weight: 400; font-size: 13px; }
+  #cheat { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); }
+  #cheat input { width: 240px; font: 15px "Alegreya Sans"; padding: 5px 9px; background: rgba(10,8,6,.9); color: var(--parch); border: 1px solid var(--brass2); border-radius: 4px; outline: none; }
+
+  /* ---------- bottom panel ---------- */
+  #panel { display: grid; grid-template-columns: 196px 1fr 196px; gap: 8px; padding: 8px 10px 9px; border-top: 2px solid var(--brass2); box-shadow: 0 -2px 0 #000; z-index: 2; }
+  #mm-wrap { display: grid; place-items: center; padding: 2px; }
+  #mm { width: 176px; height: 176px; image-rendering: pixelated; cursor: pointer; display: block; }
+  #info { padding: 10px 14px; overflow: hidden; display: flex; gap: 16px; align-items: flex-start; }
+  #info .empty { color: var(--dim); font-style: italic; margin: auto; }
+  .portrait { flex: none; width: 84px; height: 84px; border: 2px solid var(--brass2); border-radius: 4px; background: radial-gradient(circle at 50% 60%, #3c4a2a, #16190f); display: grid; place-items: center; overflow: hidden; }
+  .portrait img { image-rendering: pixelated; max-width: 92%; max-height: 92%; }
+  .portrait img.smooth { image-rendering: auto; }
+  .details { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .details h3 { margin: 0; font: 700 21px "Alegreya"; color: #f8e9c4; letter-spacing: .3px; }
+  .details h3 small { font: 400 14px "Alegreya Sans"; color: var(--dim); margin-left: 8px; }
+  .hp { position: relative; height: 12px; width: 220px; max-width: 100%; background: #1a0f0c; border: 1px solid #000; border-radius: 2px; }
+  .hp > i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#7fe07a, #3f9a3a); }
+  .hp.mid > i { background: linear-gradient(#f3d65a, #b8931f); }
+  .hp.low > i { background: linear-gradient(#ff7a5a, #b8321f); }
+  .hp > span { position: absolute; inset: -2px 0 0 0; text-align: center; font: 700 11px "Alegreya Sans"; text-shadow: 0 1px 0 #000; }
+  .stats { display: grid; grid-template-columns: repeat(4, auto); gap: 1px 16px; justify-content: start; font-size: 14px; color: var(--dim); }
+  .stats b { color: var(--parch); font-weight: 700; }
+  .stats .up { color: #9fe28a; }
+  .status { font-size: 14.5px; color: #f3e2b5; }
+  .prog { height: 8px; width: 220px; max-width: 100%; background: #12100c; border: 1px solid #000; border-radius: 2px; position: relative; margin-top: 2px; }
+  .prog > i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#9cc4ff, #3f6fc0); }
+  .queue { display: flex; gap: 5px; margin-top: 4px; }
+  .queue .q { width: 38px; height: 38px; border: 1px solid var(--brass2); border-radius: 3px; background: #14100b; display: grid; place-items: center; cursor: pointer; position: relative; }
+  .queue .q img { image-rendering: pixelated; max-width: 90%; max-height: 90%; }
+  .queue .q:hover::after { content: "✕"; position: absolute; inset: 0; display: grid; place-items: center; background: rgba(120,20,10,.55); color: #fff; font-weight: 700; }
+  .multi { display: grid; grid-template-columns: repeat(auto-fill, 44px); gap: 5px; align-content: start; width: 100%; max-height: 172px; overflow: hidden; }
+  .mini { width: 44px; height: 44px; border: 1px solid var(--brass2); border-radius: 3px; background: radial-gradient(circle at 50% 60%, #3c4a2a, #16190f); display: grid; place-items: center; position: relative; cursor: pointer; overflow: hidden; }
+  .mini img { image-rendering: pixelated; max-width: 92%; max-height: 80%; margin-top: -4px; }
+  .mini .bar { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 3px; background: #1a0f0c; }
+  .mini .bar i { position: absolute; inset: 0 auto 0 0; background: #5fd35a; }
+  .mini:hover { border-color: var(--brass); }
+
+  #card { padding: 9px; display: grid; grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(3, 54px); gap: 6px; justify-content: center; align-content: center; }
+  .cbtn { position: relative; width: 54px; height: 54px; border-radius: 4px; border: 1px solid var(--brass2); background: radial-gradient(circle at 50% 40%, #3a2a1a, #150e08); color: var(--brass); display: grid; place-items: center; cursor: pointer; padding: 9px; box-shadow: inset 0 1px 0 rgba(255,220,150,.15), 0 1px 0 #000; }
+  .cbtn.pic { padding: 3px; }
+  .cbtn img { image-rendering: pixelated; max-width: 100%; max-height: 100%; }
+  .cbtn img.smooth { image-rendering: auto; }
+  .cbtn:hover { border-color: var(--brass); box-shadow: inset 0 0 12px rgba(255,200,110,.25), 0 0 0 1px rgba(255,210,130,.25); color: #ffe3a3; }
+  .cbtn:active { transform: translateY(1px); }
+  .cbtn .key { position: absolute; right: 2px; bottom: 0; font: 700 11px "Alegreya Sans"; color: #ffe9b8; text-shadow: 0 1px 0 #000, 0 0 3px #000; }
+  .cbtn.off { filter: grayscale(1) brightness(.6); cursor: not-allowed; }
+  .cbtn.poor { filter: saturate(.4) brightness(.8); }
+  .cbtn.on { border-color: #ffe08a; box-shadow: 0 0 10px rgba(255,210,110,.5), inset 0 0 10px rgba(255,210,110,.25); }
+
+  #tip { position: fixed; z-index: 20; max-width: 280px; padding: 9px 12px; border: 1px solid var(--brass2); border-radius: 4px; background: rgba(18,12,8,.97); box-shadow: 0 6px 18px rgba(0,0,0,.6); pointer-events: none; font-size: 14px; }
+  #tip h4 { margin: 0 0 3px; font: 700 16px "Alegreya"; color: #f8e9c4; }
+  #tip h4 kbd { font: 700 12px "Alegreya Sans"; border: 1px solid var(--brass2); border-radius: 3px; padding: 0 5px; margin-left: 6px; color: var(--brass); }
+  #tip .cost { display: flex; gap: 12px; margin: 2px 0 4px; font-weight: 700; }
+  #tip .cost span { display: flex; align-items: center; gap: 4px; }
+  #tip .cost i { width: 16px; height: 16px; display: inline-block; }
+  #tip .cost .short { color: var(--bad); }
+  #tip .why { color: var(--bad); margin-top: 3px; }
+  #tip p { margin: 0; color: var(--dim); }
+
+  /* ---------- screens ---------- */
+  .screen { position: absolute; inset: 0; display: none; place-items: center; z-index: 10; }
+  .screen.show { display: grid; }
+  .veil { background: radial-gradient(ellipse at center, rgba(7,6,11,.35), rgba(7,6,11,.85)); }
+  .dim { background: rgba(7,6,11,.72); }
+  .dialog { width: min(760px, 94vw); max-height: 94vh; overflow: auto; padding: 22px 28px 24px; border: 2px solid var(--brass2); border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,220,150,.15), 0 0 0 1px #000, 0 20px 60px rgba(0,0,0,.7); }
+  .dialog.narrow { width: min(460px, 94vw); }
+  h1.logo { margin: 0; text-align: center; font: 800 clamp(48px, 8vw, 84px)/1 "Alegreya"; letter-spacing: 4px; background: linear-gradient(#fff1c8, #e0b35c 55%, #8d6524); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 #2a1708) drop-shadow(0 0 18px rgba(0,0,0,.6)); }
+  .tag { text-align: center; color: var(--dim); font: italic 18px "Alegreya"; margin: 6px 0 18px; }
+  h2 { font: 700 22px "Alegreya"; margin: 0 0 10px; color: #f8e9c4; }
+  .label { font: 700 13px "Alegreya Sans"; letter-spacing: 1.5px; text-transform: uppercase; color: var(--brass); margin: 16px 0 8px; }
+  .diffs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .diff { text-align: left; padding: 10px 11px; border: 1px solid var(--brass3); border-radius: 5px; background: rgba(0,0,0,.3); cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+  .diff b { font: 700 18px "Alegreya"; color: #f8e9c4; }
+  .diff span { font-size: 13px; color: var(--dim); line-height: 1.3; }
+  .diff:hover { border-color: var(--brass2); }
+  .diff.on { border-color: var(--brass); box-shadow: 0 0 0 1px var(--brass), 0 0 14px rgba(209,173,98,.3); background: rgba(209,173,98,.08); }
+  .toggle { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid #6b2620; border-radius: 5px; background: rgba(90,20,16,.22); cursor: pointer; margin-top: 14px; }
+  .toggle input { margin-top: 4px; width: 18px; height: 18px; accent-color: #d0352b; flex: none; }
+  .toggle b { font: 700 16px "Alegreya Sans"; color: #ffd2c8; }
+  .toggle span { display: block; font-size: 13.5px; color: var(--dim); margin-top: 2px; }
+  .row { display: flex; gap: 12px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+  .btn { padding: 9px 26px; border-radius: 5px; border: 1px solid #f3dc9f; background: linear-gradient(#e2c07a, #a27e3c); color: var(--ink); font: 700 18px "Alegreya"; cursor: pointer; box-shadow: 0 2px 0 #3d2a10, inset 0 1px 0 rgba(255,255,255,.4); text-shadow: 0 1px 0 rgba(255,255,255,.35); }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #3d2a10; }
+  .btn.ghost { background: rgba(0,0,0,.25); color: var(--parch); border-color: var(--brass2); text-shadow: none; box-shadow: none; }
+  .btn.ghost:hover { border-color: var(--brass); }
+  .btn:disabled { filter: grayscale(.8); opacity: .6; cursor: default; }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 14px; color: var(--dim); }
+  .keys kbd, .inline-kbd { font: 700 12px "Alegreya Sans"; border: 1px solid var(--brass2); border-radius: 3px; padding: 0 5px; color: var(--brass); white-space: nowrap; }
+  .keys b { color: var(--parch); font-weight: 500; }
+  .loadbar { width: min(420px, 80vw); height: 12px; border: 1px solid var(--brass2); border-radius: 3px; background: #120c08; margin: 22px auto 8px; overflow: hidden; }
+  .loadbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8d6c34, #e8c47a); }
+  .loadnote { text-align: center; color: var(--dim); font-style: italic; }
+  .story { font: 17px/1.5 "Alegreya"; color: #eadbb6; margin: 0 0 12px; }
+  .objectives { margin: 0; padding-left: 20px; color: var(--parch); }
+  .objectives li { margin: 3px 0; }
+  .end-title { text-align: center; font: 800 64px/1 "Alegreya"; margin: 0; }
+  .end-title.win { background: linear-gradient(#fff1c8, #e0b35c 60%, #8d6524); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .end-title.lose { color: #c9a39a; }
+  .end-sub { text-align: center; color: var(--dim); font: italic 17px "Alegreya"; margin: 6px 0 16px; }
+  table.tally { width: 100%; border-collapse: collapse; font-size: 15px; }
+  table.tally th, table.tally td { padding: 5px 8px; border-bottom: 1px solid rgba(141,108,52,.35); text-align: right; }
+  table.tally th:first-child, table.tally td:first-child { text-align: left; color: var(--dim); }
+  table.tally th { font: 700 14px "Alegreya Sans"; color: var(--brass); }
+  .debrief { margin-top: 14px; padding: 12px 14px; border: 1px dashed var(--brass3); border-radius: 5px; background: rgba(0,0,0,.25); font: 16px/1.5 "Alegreya"; color: #eadbb6; white-space: pre-wrap; min-height: 24px; }
+  .opt { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(141,108,52,.25); }
+  .seg { display: flex; border: 1px solid var(--brass2); border-radius: 4px; overflow: hidden; }
+  .seg button { background: none; border: 0; padding: 3px 12px; cursor: pointer; color: var(--dim); }
+  .seg button.on { background: var(--brass2); color: #fff3d6; }
+  .note { font-size: 13px; color: var(--dim); text-align: center; margin-top: 12px; }
+  @media (max-width: 860px) { .diffs { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<div id="app" class="attract">
+  <header id="top" class="wood">
+    <div class="res" id="res-gold" title="Gold"><i data-icon="gold"></i><b>0</b></div>
+    <div class="res" id="res-wood" title="Lumber"><i data-icon="wood"></i><b>0</b></div>
+    <div class="res" id="res-food" title="Food: units fed / food available. Build farms for more."><i data-icon="food"></i><b>0/0</b></div>
+    <button id="idle-btn" title="Select an idle worker (.)">Idle workers: <b>0</b></button>
+    <div id="cmdr" hidden><span class="dot"></span><span class="who">Claude commands the Red Barony</span><span class="what"></span><button id="cmdr-off" title="Stop asking Claude for the rest of this battle">Stop</button></div>
+    <div class="grow"></div>
+    <div id="clock"><i data-icon="clock"></i><span>0:00</span></div>
+    <button id="menu-btn" class="btn small ghost">Menu</button>
+  </header>
+
+  <main id="stage">
+    <canvas id="view"></canvas>
+    <div id="msgs"></div>
+    <div id="cheat" hidden><input id="cheat-in" placeholder="A secret word…" maxlength="24" autocomplete="off" spellcheck="false"></div>
+  </main>
+
+  <footer id="panel" class="wood">
+    <div id="mm-wrap" class="frame"><canvas id="mm" width="352" height="352"></canvas></div>
+    <div id="info" class="frame"></div>
+    <div id="card" class="frame"></div>
+  </footer>
+
+  <div id="tip" hidden></div>
+
+  <section id="s-loading" class="screen show" style="background:#07060b">
+    <div>
+      <h1 class="logo">ELDERFORD</h1>
+      <div class="loadbar"><i id="load-fill"></i></div>
+      <div class="loadnote" id="load-note">Carving soldiers and raising banners…</div>
+    </div>
+  </section>
+
+  <section id="s-title" class="screen veil">
+    <div class="dialog wood">
+      <h1 class="logo">ELDERFORD</h1>
+      <div class="tag">Two banners. One river. Gold enough for only one of you.</div>
+      <div class="label">Choose your foe</div>
+      <div class="diffs" id="diffs"></div>
+      <label class="toggle" id="claude-row" hidden>
+        <input type="checkbox" id="claude-on">
+        <div><b>Let Claude command the Red Barony</b>
+          <span>Claude reads the battle about once a minute (at most 15 times a battle) and sets the enemy's plan: what to build, what to train, when and where to strike, with a taunt now and then. Each look uses a little of your Claude usage. Leave it off and the built-in commander plays alone.</span></div>
+      </label>
+      <div class="row">
+        <button class="btn" id="start-btn">To battle</button>
+        <button class="btn ghost" id="howto-btn">How to play</button>
+      </div>
+      <div class="note">Behind this window, two computer armies are already at war.</div>
+    </div>
+  </section>
+
+  <section id="s-howto" class="screen dim">
+    <div class="dialog wood">
+      <h2>How to play</h2>
+      <div class="keys">
+        <kbd>Left click</kbd><b>Select a unit or building. Drag to select a group. Shift adds or removes. Double-click selects all of that kind on screen.</b>
+        <kbd>Right click</kbd><b>Do the obvious thing: move, attack, gather gold or lumber, return goods, repair. On a building: set where new units gather.</b>
+        <kbd>Shift + order</kbd><b>Queue it after the current order.</b>
+        <kbd>A, M, P, H, S</kbd><b>Attack-move, move, patrol, hold ground, stop.</b>
+        <kbd>B</kbd><b>With workers selected: open the build menu, then pick a building and click where it goes.</b>
+        <kbd>Ctrl + 1–9</kbd><b>Make a control group. Press the number to select it, twice to look at it.</b>
+        <kbd>. (full stop)</kbd><b>Select an idle worker.</b>
+        <kbd>Space</kbd><b>Jump to the latest alert.</b>
+        <kbd>Arrows, screen edges</kbd><b>Scroll. Mouse wheel zooms. Click or drag on the minimap to look elsewhere.</b>
+        <kbd>Esc / F10</kbd><b>Cancel, or open the menu.</b>
+      </div>
+      <div class="label">The economy</div>
+      <div class="keys">
+        <kbd>Gold</kbd><b>Right-click a mine with workers. Each trip brings 10 gold to a Town Hall.</b>
+        <kbd>Lumber</kbd><b>Right-click trees. Workers chop and carry 10 lumber to the Town Hall or a Lumber Mill.</b>
+        <kbd>Food</kbd><b>Every unit eats 1. Farms feed 5, Town Halls 4. Build farms before you run out.</b>
+      </div>
+      <div class="row"><button class="btn" data-close>Back</button></div>
+    </div>
+  </section>
+
+  <section id="s-brief" class="screen dim">
+    <div class="dialog wood narrow">
+      <h2>The Ford of Elder</h2>
+      <p class="story">The Red Barony has crossed into the north-east of the valley and dug in beyond the river. Your hall stands in the south-west with four workers, a farm and a mine of gold. Between you: two fords, and on a sandbar in the river, the richest mine in the land.</p>
+      <ul class="objectives">
+        <li>Raze every building of the Red Barony.</li>
+        <li>Keep at least one building of your own standing.</li>
+      </ul>
+      <p class="note" style="text-align:left">Tip: put your four workers on the gold mine right away, train more from the Town Hall, then build a Barracks.</p>
+      <div class="row"><button class="btn" id="brief-go">Begin</button></div>
+    </div>
+  </section>
+
+  <section id="s-pause" class="screen dim">
+    <div class="dialog wood narrow">
+      <h2>Paused</h2>
+      <div class="opt"><span>Sound effects</span><div class="seg" id="opt-sfx"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+      <div class="opt"><span>Music</span><div class="seg" id="opt-music"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+      <div class="opt"><span>Game speed</span><div class="seg" id="opt-speed"><button data-v="1">Normal</button><button data-v="1.5">Fast</button><button data-v="2">Faster</button></div></div>
+      <div class="opt"><span>Objective</span><span style="color:var(--dim)">Raze every Red Barony building.</span></div>
+      <div class="row">
+        <button class="btn" id="resume-btn">Resume</button>
+        <button class="btn ghost" id="pause-howto">Controls</button>
+        <button class="btn ghost" id="restart-btn">Restart</button>
+        <button class="btn ghost" id="quit-btn">Main menu</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-end" class="screen dim">
+    <div class="dialog wood">
+      <h1 class="end-title" id="end-title">Victory</h1>
+      <div class="end-sub" id="end-sub"></div>
+      <table class="tally" id="tally"></table>
+      <div id="debrief-wrap" hidden>
+        <div class="row" style="margin-top:14px"><button class="btn ghost" id="debrief-btn">Ask Claude for a debrief</button></div>
+        <div class="debrief" id="debrief" hidden></div>
+      </div>
+      <div class="row">
+        <button class="btn" id="again-btn">Play again</button>
+        <button class="btn ghost" id="menu2-btn">Main menu</button>
+      </div>
+    </div>
+  </section>
+</div>
+<!-- BUNDLE -->
+</body>
+</html>

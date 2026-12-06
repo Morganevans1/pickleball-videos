@@ -1,13 +1,14 @@
 {
   "name": "rts-game",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Original medieval-fantasy real-time strategy demo that runs in the browser.",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
     "watch": "node scripts/build.mjs --watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "ladder": "esbuild src/tools/ladder.ts --bundle --platform=node --log-level=warning --outfile=dist/ladder.cjs && node dist/ladder.cjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

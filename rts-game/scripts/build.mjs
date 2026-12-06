@@ -5,7 +5,10 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const pages = [{ html: "src/preview/preview.html", entry: "src/preview/main.ts", out: "dist/preview.html" }];
+const pages = [
+  { html: "src/preview/preview.html", entry: "src/preview/main.ts", out: "dist/preview.html" },
+  { html: "src/game/game.html", entry: "src/game/main.ts", out: "dist/game.html" },
+];
 const watch = process.argv.includes("--watch");
 
 async function inline(page, js) {

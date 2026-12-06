@@ -1,27 +1,103 @@
-# RTS demo (working title)
+# Elderford
 
-A one-level, original medieval-fantasy real-time strategy demo that runs in the browser.
+A one-level, original medieval-fantasy real-time strategy game that runs in the browser. You hold the south-west of a river valley. The Red Barony holds the north-east. Between you are two fords and, on a sandbar in the river, the richest gold mine in the land. Raze every building of the Red Barony while keeping at least one of your own standing.
 
-## Decisions so far
+The whole game is one self-contained HTML file. It has no engine, no image files and no audio files. The units, buildings and terrain are modelled and rendered into pixel art when the page loads, and the sound and music are synthesised as they play.
 
-- **Setting:** original medieval fantasy (own names, units and art; not a recreation of any existing game).
-- **Computer opponent:** a built-in rule-based AI plays every tick; a Claude "commander" sits on top and sets its strategy every so often (what to build, when to attack, where to scout).
-- **Difficulty:** four levels (proposed names: Squire, Knight, Warlord, Conqueror).
-- **Units for the demo:** Worker, Swordsman, Archer, Rider, Catapult.
-
-## Art pipeline
-
-Units are not hand-drawn. Each is a small 3D model made of simple shapes (spheres, boxes, cylinders, capsules) hung on a skeleton, and each animation is a set of joint angles over time. When the game loads, a small software renderer draws every animation from sixteen real facings (one every 22.5°) and turns the result into pixel art: five shades per material, dark edges where parts overlap, a coloured outline and a baked ground shadow. Each frame is trimmed to its content and packed into a sheet of palette codes, so team colours are a palette swap.
-
-- `src/art/` – maths, palette, skeleton/pose system, renderer, baker, unit and tree models, grass texture
-- `src/preview/` – the unit art preview page
-
-## Commands
+## Playing
 
 ```sh
 npm install
-npm run build      # writes dist/preview.html (single self-contained file)
-npm run typecheck
+npm run build        # writes dist/game.html and dist/preview.html
 ```
 
-The game itself is not written yet.
+Open `dist/game.html` in a browser. The title screen runs a computer-vs-computer battle behind the menu. Pick a foe and press **To battle**.
+
+### Controls
+
+| Input | Does |
+| --- | --- |
+| Left click / drag | Select a unit or building; drag a box for a group. Shift adds or removes. Double-click or Ctrl-click selects all of that kind on screen. |
+| Right click | The obvious order: move, attack, gather gold or lumber, return goods, repair. With a building selected it sets the rally point. |
+| Shift + order | Queue the order after the current one. |
+| A, M, P, H, S | Attack-move, move, patrol, hold ground, stop. |
+| B, then a letter | With workers selected, open the build menu and choose a building, then click where it goes. |
+| Letters on a building | Train or research, using the key shown on each button. |
+| Ctrl + 1–9, then 1–9 | Make a control group, then select it. Press the number twice to look at it. |
+| . (full stop) | Select the next idle worker. |
+| Space | Jump to the latest alert. |
+| Arrows, screen edges, middle drag | Scroll. The mouse wheel and + / − zoom. Click or drag on the minimap. |
+| Esc / F10 | Cancel, or open the pause menu (sound, music, game speed, restart). |
+| Enter | Open the cheat box. |
+
+### What's in it
+
+- **Units:** Worker, Swordsman, Archer, Rider and Catapult. Arrows and catapult stones are real projectiles; stones do splash damage.
+- **Buildings:** Town Hall, Farm, Barracks, Lumber Mill, Forge, Stable and Watch Tower.
+- **Upgrades:** Barbed Arrows (at the mill), Tempered Blades and Chain Armour (at the forge).
+- **Economy:** gold, lumber and food. Mines run dry, trees fall and leave stumps, and the food cap is 60.
+- **The map:** 64×64 tiles with a river, two shallow fords that slow units down, and a rich middle mine.
+- **Interface:** fog of war with remembered buildings, a minimap, control groups, a command card with tooltips, alerts and a pause menu. After the battle there is an end screen with a tally of the match.
+
+### Cheats
+
+Press Enter and type one of these:
+
+| Cheat | Effect |
+| --- | --- |
+| `midas` | +5000 gold and lumber |
+| `farsight` | toggle the fog of war |
+| `haste` | toggle 4× game speed |
+| `conquest` | win now |
+| `surrender` | lose now |
+
+## The computer opponent
+
+### Built-in AI
+
+The built-in AI (`src/game/ai.ts`) plays every unit, every tick. It runs an economy, builds farms before it gets supply-blocked and follows a build plan. It saves up for its next building, trains a unit mix, researches upgrades and scouts. It attacks in growing waves, defends its base and retreats from fights it is losing. It also expands to the middle mine: on schedule at the higher levels, and when its home mine runs low at every level.
+
+The four difficulty levels change how quickly it thinks, how many actions it gets per minute, how big its economy grows, when it first attacks and how hard it hits. They also change how much it micro-manages, whether it scouts and expands, and how many towers it builds. Only Conqueror gathers faster than you, and its description says so.
+
+| Level | Character |
+| --- | --- |
+| Squire | Slow, attacks late with small groups. For learning the controls. |
+| Knight | A fair fight: scouts, builds a sound economy, attacks in waves. |
+| Warlord | Quick, focuses fire, expands early, pulls back the wounded. |
+| Conqueror | Reacts instantly, micro-manages every fight, gathers 25% faster. |
+
+`npm run ladder` plays headless computer-vs-computer matches to check that each level beats the one below. The last run went 8–0 for the stronger side at every step.
+
+### Claude commander (optional)
+
+When the page runs as a Claude artifact, the title screen offers to let Claude command the Red Barony. Claude never controls units directly. About once a minute, and sooner after a big moment such as losing a building, Claude is shown only what the enemy side has seen. It replies with a strategy in JSON: posture, what to build, the army mix, research, a target, a worker count, whether to attack or retreat now, and an optional taunt. The built-in AI carries that strategy out. The game never waits on Claude:
+
+- Calls use the quick model.
+- There are at most 15 calls per battle and at least 25 seconds between them.
+- Every field of the reply is checked before it is used.
+- If Claude isn't available, the badge says so and the built-in AI plays on alone.
+- The player can stop the commander at any time.
+
+After a battle, **Ask Claude for a debrief** streams a short after-action report written from the battle's chronicle.
+
+Outside an artifact, the toggle and the debrief button stay hidden.
+
+## How it is built
+
+TypeScript and the Canvas 2D API, bundled by esbuild and inlined into one HTML file (`scripts/build.mjs`).
+
+- `src/art/`: the art pipeline. Units, buildings, trees and the gold mine are small 3D models made of simple shapes, some hung on skeletons. Each animation is a set of joint angles over time. At load, a software ray-caster draws every frame from 16 facings into five-shade, palette-coded pixel art. That art has dark edges, outlines and baked shadows, and team colours are a palette swap. Buildings are stretched in depth to sit on the tile grid under the 42° camera.
+- `src/game/data.ts`: units, buildings, upgrades, the economy and the difficulty levels.
+- `src/game/map.ts`, `path.ts`: the map, with its river, fords, forests and mines, plus A* pathfinding with unit avoidance.
+- `src/game/world.ts`: the simulation at a fixed 20 ticks a second. It covers orders, gathering, building, training, combat, projectiles, vision and victory.
+- `src/game/ai.ts`: the built-in AI. `commander.ts`: the Claude layer and the debrief prompt.
+- `src/game/view.ts`, `ground.ts`: drawing. The terrain is painted once. Sprites are depth-sorted and drawn with shadows, particles, health bars and smooth fog.
+- `src/game/ui.ts`, `icons.ts`, `game.html`: input, the command card, the info panel, the minimap and the screens.
+- `src/game/audio.ts`: synthesised sound effects and generative music, built with Web Audio.
+- `src/preview/`: the unit art preview page (`dist/preview.html`).
+
+```sh
+npm run typecheck
+npm run ladder                          # every neighbouring pair of levels
+npm run ladder -- knight warlord 6      # one pair, six seeds
+```

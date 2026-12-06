@@ -106,9 +106,12 @@ function trim(c: Uint16Array, cw: number, ch: number) {
   return { w, h, dx: x0, dy: y0, data };
 }
 
-/** The sheet painted in one team colour (cached). */
-export function sheetCanvas(s: Sheet, teamColor: string): HTMLCanvasElement {
-  const hit = s.canvases.get(teamColor);
+export type Layer = "all" | "body" | "shadow";
+
+/** The sheet painted in one team colour (cached). "body" leaves out the ground shadow; "shadow" is only the shadow, opaque black. */
+export function sheetCanvas(s: Sheet, teamColor: string, layer: Layer = "all"): HTMLCanvasElement {
+  const key = teamColor + layer;
+  const hit = s.canvases.get(key);
   if (hit) return hit;
   const c = document.createElement("canvas");
   c.width = Math.max(1, s.w); c.height = Math.max(1, s.h);
@@ -116,10 +119,12 @@ export function sheetCanvas(s: Sheet, teamColor: string): HTMLCanvasElement {
     const img = new ImageData(s.w, s.h);
     const d = new Uint32Array(img.data.buffer);
     const lut = paletteFor(teamColor);
-    for (let i = 0; i < s.codes.length; i++) d[i] = lut[s.codes[i]];
+    if (layer === "shadow") for (let i = 0; i < s.codes.length; i++) d[i] = s.codes[i] === 1 ? 0xff000000 : 0;
+    else if (layer === "body") for (let i = 0; i < s.codes.length; i++) d[i] = s.codes[i] > 1 ? lut[s.codes[i]] : 0;
+    else for (let i = 0; i < s.codes.length; i++) d[i] = lut[s.codes[i]];
     c.getContext("2d")!.putImageData(img, 0, 0);
   }
-  s.canvases.set(teamColor, c);
+  s.canvases.set(key, c);
   return c;
 }
 

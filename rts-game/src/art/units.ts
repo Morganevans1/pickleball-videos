@@ -18,13 +18,13 @@ export interface UnitArt {
 
 // ---------- shape helpers ----------
 
-type When = (f: Flags) => boolean;
-const ell = (bone: string, mat: string, c: V3, s: V3, r?: Rot, when?: When): Part => ({ bone, mat, shape: { k: "ell", c, s, r }, when });
-const box = (bone: string, mat: string, c: V3, s: V3, r?: Rot, when?: When): Part => ({ bone, mat, shape: { k: "box", c, s, r }, when });
-const cyl = (bone: string, mat: string, c: V3, rad: number, half: number, r?: Rot, when?: When): Part => ({ bone, mat, shape: { k: "cyl", c, rad, half, r }, when });
-const cap = (bone: string, mat: string, a: V3, b: V3, rad: number, when?: When): Part => ({ bone, mat, shape: { k: "cap", a, b, rad }, when });
-const line = (mat: string, a: V3, b: V3): Part => ({ bone: "@world", mat, shape: { k: "line", a, b } });
-const flag = (name: string, value = 1): When => (f) => (f[name] ?? 0) === value;
+export type When = (f: Flags) => boolean;
+export const ell = (bone: string, mat: string, c: V3, s: V3, r?: Rot, when?: When): Part => ({ bone, mat, shape: { k: "ell", c, s, r }, when });
+export const box = (bone: string, mat: string, c: V3, s: V3, r?: Rot, when?: When): Part => ({ bone, mat, shape: { k: "box", c, s, r }, when });
+export const cyl = (bone: string, mat: string, c: V3, rad: number, half: number, r?: Rot, when?: When): Part => ({ bone, mat, shape: { k: "cyl", c, rad, half, r }, when });
+export const cap = (bone: string, mat: string, a: V3, b: V3, rad: number, when?: When): Part => ({ bone, mat, shape: { k: "cap", a, b, rad }, when });
+export const line = (mat: string, a: V3, b: V3): Part => ({ bone: "@world", mat, shape: { k: "line", a, b } });
+export const flag = (name: string, value = 1): When => (f) => (f[name] ?? 0) === value;
 
 const TAU = Math.PI * 2;
 
